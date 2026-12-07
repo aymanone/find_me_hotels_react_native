@@ -1226,67 +1226,7 @@ useEffect(() => {
             </View>
         </SectionCard>
 
-        {sectionStatus.tripDetails === 'complete' && (
-          <View style={styles.previewCard}>
-            <Text style={styles.previewEyebrow}>
-              {t('TravelRequestForm', 'livePreview') || 'WHAT AGENCIES WILL SEE'}
-            </Text>
-            <View style={styles.previewRow}>
-              <Text style={styles.previewKey}>{t('TravelRequestForm', 'dates') || 'Dates'}</Text>
-              <Text style={styles.previewValue}>
-                {format(formData.startDate, 'MMM d')} – {format(formData.endDate, 'MMM d, yyyy')}
-              </Text>
-            </View>
-            <View style={styles.previewRow}>
-              <Text style={styles.previewKey}>{t('TravelRequestForm', 'destination') || 'Destination'}</Text>
-              <Text style={styles.previewValue}>
-                {areas.find(a => a.id === formData.requestArea)?.area_name || '—'}
-                {allCountries.find(c => c.id === formData.requestCountry)?.country_name
-                  ? `, ${allCountries.find(c => c.id === formData.requestCountry).country_name}`
-                  : ''}
-              </Text>
-            </View>
-            <View style={styles.previewRow}>
-              <Text style={styles.previewKey}>{t('TravelRequestForm', 'numberOfAdults') || 'Adults'}</Text>
-              <Text style={styles.previewValue}>{formData.numOfAdults}</Text>
-            </View>
-            <View style={styles.previewRow}>
-              <Text style={styles.previewKey}>{t('TravelRequestForm', 'numberOfRooms') || 'Rooms'}</Text>
-              <Text style={styles.previewValue}>{formData.numOfRooms}</Text>
-            </View>
-            {formData.requestChildren.length > 0 && (
-              <View style={styles.previewRow}>
-                <Text style={styles.previewKey}>{t('TravelRequestForm', 'children') || 'Children'}</Text>
-                <Text style={styles.previewValue}>{formData.requestChildren.length}</Text>
-              </View>
-            )}
-            <View style={styles.previewRow}>
-              <Text style={styles.previewKey}>{t('TravelRequestForm', 'hotelRating') || 'Hotel rating'}</Text>
-              <Text style={styles.previewValue}>
-                {formData.hotelRating ? '\u2605'.repeat(formData.hotelRating) : '—'}
-              </Text>
-            </View>
-            <View style={styles.previewRow}>
-              <Text style={styles.previewKey}>{t('TravelRequestForm', 'meals') || 'Meals'}</Text>
-              <Text style={styles.previewValue}>
-                {formData.meals.length > 0
-                  ? formData.meals.map(m => t('TravelRequestForm', m) || m).join(', ')
-                  : (t('TravelRequestForm', 'noMeals') || 'No meals')}
-              </Text>
-            </View>
-            <View style={styles.previewRow}>
-              <Text style={styles.previewKey}>{t('TravelRequestForm', 'budgetForTrip') || 'Budget for trip'}</Text>
-              <Text style={styles.previewValue}>{formData.minBudget || 0} – {formData.maxBudget || 0}</Text>
-            </View>
-            <View style={styles.previewFooter}>
-              <Icon type="font-awesome-5" name="shield-alt" size={responsive(12)} color={theme.colors.success} style={{ marginRight: responsive(6) }} />
-              <Text style={styles.previewFooterText}>
-                {t('TravelRequestForm', 'privacyReassurance') || 'Your name and contact details are never shared until you accept an offer.'}
-              </Text>
-            </View>
-          </View>
-        )}
-
+       
         <View style={styles.submitButtonContainer}>
           <Button
             title={isEditing ? t('TravelRequestForm', 'updateRequest') : t('TravelRequestForm', 'submitRequest')}
