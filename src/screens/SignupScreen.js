@@ -10,7 +10,7 @@ import {MESSAGING_APPS} from '../config/CONSTANTS'
 import {showAlert} from "../components/ShowAlert";
 import LanguageSelector from '../components/LanguageSelector';
 import OtpStep, { getResendDelay } from '../components/OtpStep';
-import { theme, commonStyles, responsive, screenSize } from '../styles/theme';
+import { theme, commonStyles, responsive } from '../styles/theme';
 import { useTranslation } from '../config/localization';
 // Custom debounce hook
 const useDebounce = (value, delay) => {
@@ -370,7 +370,7 @@ const { error } = await supabase.auth.signUp(signupPayload);
 )}
 
 {role === 'client' && !isPhoneSignup && (
-  <Input
+  <FormInput
     placeholder={t('SignupScreen', 'email')}
     onChangeText={setEmail}
     value={email}
@@ -414,7 +414,7 @@ const { error } = await supabase.auth.signUp(signupPayload);
         keyboardAvoiding={true}
         autoScroll={false}
       />
-      <Input
+      <FormInput
         containerStyle={styles.phoneInput}
         placeholder={t('SignupScreen', 'phonePlaceholder')}
         onChangeText={setClientPhone}
@@ -483,7 +483,7 @@ const { error } = await supabase.auth.signUp(signupPayload);
   />
 )}
         {role !== 'client' && (
-          <Input
+          <FormInput
             placeholder={t('SignupScreen', 'email')}
             onChangeText={setEmail}
             value={email}
@@ -493,7 +493,7 @@ const { error } = await supabase.auth.signUp(signupPayload);
           />
         )}
         
-        <Input
+        <FormInput
           placeholder={t('SignupScreen', 'password')}
           onChangeText={setPassword}
           value={password}
@@ -514,7 +514,7 @@ const { error } = await supabase.auth.signUp(signupPayload);
           {t('SignupScreen', 'passwordHint')}
         </Text>
         
-        <Input
+        <FormInput
           placeholder={t('SignupScreen', 'confirmPassword')}
           onChangeText={setConfirmPassword}
           value={confirmPassword}
@@ -536,14 +536,14 @@ const { error } = await supabase.auth.signUp(signupPayload);
         {/* Common fields for Client, Agent, and Admin */}
         {[ 'agent', 'admin'].includes(role) && (
           <>
-            <Input
+            <FormInput
               placeholder={t('SignupScreen', 'firstName')}
               onChangeText={text => setFirstName(text.slice(0, 30))}
               value={first_name}
               maxLength={30}
               errorMessage={first_name === '' ? t('SignupScreen', 'firstName') + ' is required' : ''}
             />
-            <Input
+            <FormInput
               placeholder={t('SignupScreen', 'secondName')}
               onChangeText={text => setSecondName(text.slice(0, 30))}
               value={second_name}
@@ -558,7 +558,7 @@ const { error } = await supabase.auth.signUp(signupPayload);
         {/* Agent specific fields */}
         {role === 'agent' && (
           <>
-            <Input
+            <FormInput
               placeholder={t('SignupScreen', 'companyEmail')}
               onChangeText={setCompanyEmail}
               value={company_email}
@@ -581,7 +581,7 @@ const { error } = await supabase.auth.signUp(signupPayload);
       selectedTextStyle={styles.selectedTextStyle}
       activeColor="#e8e8e8"
     />
-              <Input
+              <FormInput
                 placeholder={t('SignupScreen', 'agentPhonePlaceholder')}
                 onChangeText={setAgentPhone}
                 value={agent_phone}
@@ -600,7 +600,7 @@ const { error } = await supabase.auth.signUp(signupPayload);
         {role === 'company' && (
           <>
             
-            <Input
+            <FormInput
               placeholder={t('SignupScreen', 'adminEmail')}
               onChangeText={setAdminEmail}
               value={admin_email}
@@ -628,6 +628,7 @@ const { error } = await supabase.auth.signUp(signupPayload);
           title={t('SignupScreen', 'createAccount')}
           onPress={handleSignup}
           loading={loading}
+          buttonStyle={styles.signupButtonStyle}
           containerStyle={styles.signupButton}
         />
         <View style={styles.footerContainer}>
@@ -690,8 +691,8 @@ const styles = StyleSheet.create({
   
   title: {
     textAlign: 'center',
-    marginTop: responsive(50, 60, 60, 60, 60),
-    marginBottom: theme.spacing.xxxl,
+    marginTop: responsive(20, 28, 28, 32, 32),
+    marginBottom: theme.spacing.xl,
     fontSize: theme.responsiveTypography.h3.fontSize,
     fontWeight: theme.typography.fontWeight.bold,
     color: theme.colors.text,
@@ -699,25 +700,49 @@ const styles = StyleSheet.create({
   
   form: {
     flex: 1,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+    backgroundColor: theme.colors.backgroundWhite,
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    padding: responsive(16, 20, 20, 24, 24),
+    ...theme.shadows.md,
   },
   
   label: {
     fontSize: theme.responsiveTypography.fontSize.md,
-    marginVertical: theme.spacing.sm,
-    marginLeft: theme.spacing.sm,
-    color: theme.colors.textLight,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.xs,
+    color: theme.colors.textSecondary,
     fontWeight: theme.typography.fontWeight.medium,
   },
   
   dropdown: {
     height: theme.responsiveComponents.input.height,
-    marginHorizontal: theme.spacing.sm,
-    marginBottom: theme.spacing.xl,
+    marginBottom: theme.spacing.lg,
     backgroundColor: theme.colors.backgroundGray,
     borderRadius: theme.borderRadius.md,
     paddingHorizontal: theme.spacing.md,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderLight,
+  },
+
+  inputContainer: {
+    borderBottomWidth: 0,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: responsive(12, 14, 14, 14, 14),
+    height: theme.responsiveComponents.input.height,
+  },
+
+  inputText: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+    paddingHorizontal: responsive(6, 8, 8, 8, 8),
   },
   
   selectedTextStyle: {
@@ -731,7 +756,15 @@ const styles = StyleSheet.create({
   },
   
   signupButton: {
-    marginTop: theme.spacing.xl,
+    marginTop: theme.spacing.lg,
+    borderRadius: theme.borderRadius.md,
+  },
+
+  signupButtonStyle: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.md,
+    height: responsive(48, 52, 52, 52, 52),
+    ...theme.shadows.md,
   },
   
   loadingText: {
@@ -823,8 +856,19 @@ phoneInput: {
 
 toggleRow: {
   flexDirection: 'row',
-  marginHorizontal: theme.spacing.sm,
   marginBottom: theme.spacing.lg,
 },
 });
+
+// Shared visual treatment for every text field in the form.
+function FormInput(props) {
+  return (
+    <Input
+      placeholderTextColor={theme.colors.textLight}
+      inputContainerStyle={styles.inputContainer}
+      inputStyle={styles.inputText}
+      {...props}
+    />
+  );
+}
 

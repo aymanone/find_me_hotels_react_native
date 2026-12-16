@@ -4,7 +4,7 @@ import { Button, Input, Text, Icon } from 'react-native-elements';
 import supabase from '../config/supabase';
 import { notAllowedAuthenticatedUser } from '../utils/auth';
 import { showAlert } from "../components/ShowAlert";
-import { theme, responsive, screenSize } from '../styles/theme';
+import { theme, responsive } from '../styles/theme';
 import { useTranslation } from '../config/localization';
 import LanguageSelector from '../components/LanguageSelector';
 import OtpStep, { getResendDelay } from '../components/OtpStep';
@@ -164,11 +164,13 @@ export default function LoginScreen({ navigation, route, isModal = false, onAuth
     <View>
    {/* Hero Section with Logo */}
 <View style={styles.heroSection}>
+  <View style={styles.heroGlowOne} />
+  <View style={styles.heroGlowTwo} />
   <View style={styles.logoContainer}>
     <Image 
       source={require('../../assets/logo.png')} 
       style={styles.logo}
-      resizeMode="cover"
+      resizeMode="contain"
     />
   </View>
    <Text style={styles.brandName}>
@@ -260,7 +262,10 @@ export default function LoginScreen({ navigation, route, isModal = false, onAuth
   isModal && { marginTop: responsive(150, 150, 150, 150, 150) }
 ]}>
           <View style={styles.contactToggleRow}>
-            <TouchableOpacity onPress={() => setContactMethod('email')}>
+            <TouchableOpacity
+              style={[styles.contactPill, contact_method === 'email' && styles.contactPillActive]}
+              onPress={() => setContactMethod('email')}
+            >
               <Text style={[
                 styles.contactToggleText,
                 contact_method === 'email' && styles.contactToggleTextActive,
@@ -268,11 +273,13 @@ export default function LoginScreen({ navigation, route, isModal = false, onAuth
                 {t('SigninScreen', 'email')}
               </Text>
             </TouchableOpacity>
-            <Text style={styles.contactToggleSeparator}>{'\u2022'}</Text>
-            <TouchableOpacity onPress={() => {
-              setContactMethod('phone');
-              if (!phone) setPhone('+'); // user only types the code and number
-            }}>
+            <TouchableOpacity
+              style={[styles.contactPill, contact_method === 'phone' && styles.contactPillActive]}
+              onPress={() => {
+                setContactMethod('phone');
+                if (!phone) setPhone('+'); // user only types the code and number
+              }}
+            >
               <Text style={[
                 styles.contactToggleText,
                 contact_method === 'phone' && styles.contactToggleTextActive,
@@ -290,6 +297,8 @@ export default function LoginScreen({ navigation, route, isModal = false, onAuth
               value={phone}
               autoCapitalize="none"
               keyboardType="phone-pad"
+              leftIcon={{ type: 'font-awesome', name: 'phone', size: responsive(15, 16, 16, 16, 16), color: theme.colors.textSecondary }}
+              leftIconContainerStyle={styles.inputIconContainer}
               inputContainerStyle={styles.inputContainer}
               inputStyle={styles.inputText}
               containerStyle={styles.inputWrapper}
@@ -304,6 +313,8 @@ export default function LoginScreen({ navigation, route, isModal = false, onAuth
               value={email}
               autoCapitalize="none"
               keyboardType="email-address"
+              leftIcon={{ type: 'font-awesome', name: 'envelope', size: responsive(15, 16, 16, 16, 16), color: theme.colors.textSecondary }}
+              leftIconContainerStyle={styles.inputIconContainer}
               inputContainerStyle={styles.inputContainer}
               inputStyle={styles.inputText}
               containerStyle={styles.inputWrapper}
@@ -316,6 +327,8 @@ export default function LoginScreen({ navigation, route, isModal = false, onAuth
             onChangeText={setPassword}
             value={password}
             secureTextEntry={!showPassword}
+            leftIcon={{ type: 'font-awesome', name: 'lock', size: responsive(15, 16, 16, 16, 16), color: theme.colors.textSecondary }}
+            leftIconContainerStyle={styles.inputIconContainer}
             inputContainerStyle={styles.inputContainer}
             inputStyle={styles.inputText}
             containerStyle={styles.inputWrapper}
@@ -407,6 +420,30 @@ const styles = StyleSheet.create({
   paddingBottom: responsive(40, 50, 50, 60, 60),
   paddingHorizontal: responsive(20, 24, 24, 24, 24),
   alignItems: 'center',
+  overflow: 'hidden',
+  borderBottomLeftRadius: responsive(0, 24, 28, 32, 32),
+  borderBottomRightRadius: responsive(0, 24, 28, 32, 32),
+  },
+
+  // Soft translucent shapes give the flat hero some depth without extra assets.
+  heroGlowOne: {
+    position: 'absolute',
+    top: responsive(-70, -80, -80, -90, -90),
+    right: responsive(-50, -60, -60, -70, -70),
+    width: responsive(200, 220, 240, 260, 260),
+    height: responsive(200, 220, 240, 260, 260),
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+  },
+
+  heroGlowTwo: {
+    position: 'absolute',
+    bottom: responsive(-80, -90, -90, -100, -100),
+    left: responsive(-60, -70, -70, -80, -80),
+    width: responsive(170, 190, 200, 220, 220),
+    height: responsive(170, 190, 200, 220, 220),
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
   },
 
   // Logo Styles
@@ -414,23 +451,10 @@ const styles = StyleSheet.create({
     marginBottom: responsive(16, 20, 20, 24, 24),
   },
 
-  logoPlaceholder: {
-    width: responsive(90, 100, 100, 110, 110),
-    height: responsive(90, 100, 100, 110, 110),
-    borderRadius: responsive(45, 50, 50, 55, 55),
-    backgroundColor: theme.colors.backgroundWhite,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...theme.shadows.lg,
-  },
-
-  // Uncomment when using actual logo image
   logo: {
       width: responsive(180, 200, 220, 240, 260),
       height: responsive(45, 50, 55, 60, 65),
      borderRadius: responsive(8, 10, 10, 12, 12),
-      
-    
   },
 
   brandName: {
@@ -440,65 +464,6 @@ const styles = StyleSheet.create({
   letterSpacing: -0.5,
   textAlign: 'center',
  
-  },
-
-  // Travel Card - Overlapping hero
-  cardWrapper: {
-    paddingHorizontal: responsive(20, 24, 24, 24, 24),
-    marginTop: responsive(-35, -40, -40, -45, -45),
-    zIndex: 5,
-  },
-
-  createRequestCard: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.borderRadius.lg,
-    padding: responsive(18, 20, 20, 22, 22),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    ...theme.shadows.card,
-  },
-
-  cardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: responsive(12, 16, 16, 16, 16),
-    flex: 1,
-  },
-
-  iconCircle: {
-    width: responsive(36, 40, 40, 40, 40),
-    height: responsive(36, 40, 40, 40, 40),
-    backgroundColor: theme.colors.primary,
-    borderRadius: responsive(18, 20, 20, 20, 20),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  cardTextContainer: {
-    flex: 1,
-    marginLeft: responsive(8, 12, 12, 12, 12),
-  },
-
-  cardTitle: {
-    fontSize: responsive(15, 16, 16, 16, 16),
-    fontWeight: '600',
-    color: theme.colors.textWhite,
-    marginBottom: 4,
-  },
-
-  cardSubtitle: {
-    fontSize: responsive(12, 13, 13, 13, 13),
-    color: theme.colors.text,
-  },
-
-  // Form Section
-  formSection: {
-    flex: 1,
-    backgroundColor: theme.colors.backgroundWhite,
-    paddingHorizontal: responsive(20, 24, 24, 24, 24),
-    paddingTop: responsive(32, 40, 40, 40, 40),
-    paddingBottom: responsive(20, 24, 24, 24, 24),
   },
 
   // Divider
@@ -528,27 +493,43 @@ const styles = StyleSheet.create({
   },
 
   inputWrapper: {
-    marginBottom: responsive(16, 20, 20, 20, 20),
+    marginBottom: responsive(14, 16, 16, 16, 16),
+    paddingHorizontal: 0,
   },
 
   phoneHint: {
     fontSize: responsive(11, 12, 12, 12, 12),
     color: theme.colors.textSecondary,
-    marginTop: responsive(-12, -14, -14, -14, -14),
+    marginTop: responsive(2, 4, 4, 4, 4),
     marginBottom: responsive(14, 16, 16, 16, 16),
-    paddingHorizontal: 10,
+    paddingHorizontal: 4,
   },
 
   contactToggleRow: {
     flexDirection: 'row',
+    alignSelf: 'center',
     alignItems: 'center',
-    marginBottom: responsive(10, 12, 12, 12, 12),
+    backgroundColor: theme.colors.backgroundGray,
+    borderRadius: 999,
+    padding: 4,
+    marginBottom: responsive(20, 24, 24, 24, 24),
+  },
+
+  contactPill: {
+    paddingVertical: responsive(7, 8, 8, 8, 8),
+    paddingHorizontal: responsive(20, 24, 24, 26, 26),
+    borderRadius: 999,
+  },
+
+  contactPillActive: {
+    backgroundColor: theme.colors.backgroundWhite,
+    ...theme.shadows.sm,
   },
 
   contactToggleText: {
     fontSize: responsive(13, 14, 14, 14, 14),
-    color: theme.colors.textLight,
-    fontWeight: '500',
+    color: theme.colors.textSecondary,
+    fontWeight: '600',
   },
 
   contactToggleTextActive: {
@@ -556,20 +537,24 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  contactToggleSeparator: {
-    marginHorizontal: responsive(10, 12, 12, 12, 12),
-    color: theme.colors.borderDark,
+  inputContainer: {
+    borderBottomWidth: 0,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: responsive(12, 14, 14, 14, 14),
+    height: responsive(48, 52, 52, 52, 52),
   },
 
-  inputContainer: {
-    borderBottomWidth: 1,
-    borderColor: theme.colors.border,
-    paddingHorizontal: 0,
+  inputIconContainer: {
+    marginRight: responsive(4, 6, 6, 8, 8),
   },
 
   inputText: {
     fontSize: responsive(14, 16, 16, 16, 16),
     color: theme.colors.text,
+    paddingHorizontal: responsive(6, 8, 8, 8, 8),
   },
 
   forgotPasswordContainer: {
@@ -586,10 +571,11 @@ const styles = StyleSheet.create({
   },
 
   loginButton: {
-    
+    backgroundColor: theme.colors.primary,
     borderRadius: theme.borderRadius.md,
     paddingVertical: responsive(10, 12, 12, 12, 12),
-    height: responsive(44, 48, 48, 48, 48),
+    height: responsive(48, 52, 52, 52, 52),
+    ...theme.shadows.md,
   },
 
   loginButtonText: {
@@ -685,15 +671,6 @@ ctaSubtext: {
   color: theme.colors.textSecondary,
   marginTop: responsive(12, 14, 14, 16, 16),
   textAlign: 'center',
-},
-
-// Login section title
-loginSectionTitle: {
-  fontSize: responsive(16, 17, 18, 18, 19),
-  fontWeight: '600',
-  color: theme.colors.text,
-  textAlign: 'center',
-  marginBottom: responsive(20, 24, 24, 24, 24),
 },
 
 });
