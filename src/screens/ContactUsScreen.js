@@ -91,6 +91,7 @@ const handlePythonetLink = () => {
 };
   return (
     <ScrollView style={styles.container}>
+      <View style={styles.content}>
       <View style={styles.languageSelectorContainer}>
         <LanguageSelector />
       </View>
@@ -107,6 +108,9 @@ const handlePythonetLink = () => {
         placeholder={t('ContactUsScreen', 'namePlaceholder') || 'Your Name'}
         onChangeText={setName}
         value={name}
+        placeholderTextColor={theme.colors.textLight}
+        inputContainerStyle={styles.inputContainerStyle}
+        inputStyle={styles.inputStyle}
         leftIcon={{ 
           type: 'font-awesome', 
           name: 'user',
@@ -120,6 +124,9 @@ const handlePythonetLink = () => {
         placeholder={t('ContactUsScreen', 'emailPlaceholder') || 'Your Email'}
         onChangeText={setEmail}
         value={email}
+        placeholderTextColor={theme.colors.textLight}
+        inputContainerStyle={styles.inputContainerStyle}
+        inputStyle={styles.inputStyle}
         autoCapitalize="none"
         keyboardType="email-address"
         leftIcon={{ 
@@ -135,6 +142,8 @@ const handlePythonetLink = () => {
         placeholder={t('ContactUsScreen', 'messagePlaceholder') || 'Your Message'}
         onChangeText={setMessage}
         value={message}
+        placeholderTextColor={theme.colors.textLight}
+        inputContainerStyle={[styles.inputContainerStyle, styles.messageContainerStyle]}
         multiline
         numberOfLines={4}
         leftIcon={{ 
@@ -200,56 +209,84 @@ const handlePythonetLink = () => {
     </Text>
   </Text>
 </View>
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flexGrow: 1,
-    padding: theme.spacing.xl,
-    paddingTop: theme.spacing.xxxl * 2, 
+    flex: 1,
     backgroundColor: theme.colors.background,
   },
-  
-  languageSelectorContainer: {
-    position: 'absolute',
-    top: theme.spacing.xs,
-    right: -theme.spacing.xxl,
-    zIndex: 1,
+
+  content: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    paddingHorizontal: theme.spacing.xl,
+    paddingTop: theme.spacing.xl,
+    paddingBottom: theme.spacing.xxxl,
   },
-  
+
+  languageSelectorContainer: {
+    alignItems: 'flex-end',
+    marginBottom: theme.spacing.sm,
+  },
+
   title: {
     textAlign: 'center',
-    marginBottom: theme.spacing.sm,
-    top:-theme.spacing.lg,
+    marginBottom: theme.spacing.xs,
     fontSize: theme.responsiveTypography.h3.fontSize,
     fontWeight: theme.typography.fontWeight.bold,
     color: theme.colors.text,
   },
-  
+
   subtitle: {
     textAlign: 'center',
-     top: theme.spacing.xxxl,
-    marginBottom: theme.spacing.xxxl,
+    marginBottom: theme.spacing.xl,
     fontSize: theme.responsiveTypography.fontSize.md,
     color: theme.colors.textSecondary,
   },
-  
+
   inputContainer: {
-    marginBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
+    paddingHorizontal: 0,
   },
-  
+
+  inputContainerStyle: {
+    borderBottomWidth: 0,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: theme.spacing.md,
+    height: theme.responsiveComponents.input.height,
+  },
+
+  messageContainerStyle: {
+    height: undefined,
+    minHeight: 120,
+    paddingVertical: theme.spacing.sm,
+    alignItems: 'flex-start',
+  },
+
+  inputStyle: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+  },
+
   messageInput: {
-    minHeight: 80,
+    minHeight: 96,
     textAlignVertical: 'top',
   },
-  
+
   submitButton: {
     backgroundColor: theme.colors.primary,
-    marginTop: theme.spacing.xl,
+    marginTop: theme.spacing.lg,
     borderRadius: theme.borderRadius.md,
-    paddingVertical: theme.spacing.md,
+    height: theme.responsiveComponents.button.height,
+    ...theme.shadows.md,
   },
   
   blogLinkContainer: {
