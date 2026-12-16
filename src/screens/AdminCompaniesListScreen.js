@@ -1,27 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  ScrollView, 
-  ActivityIndicator, 
-  TouchableOpacity, 
-  Dimensions,
-} from 'react-native';
-import { Text, Card, Button, Icon,SearchBar  } from 'react-native-elements';
+import { View, StyleSheet, FlatList, useWindowDimensions } from 'react-native';
+import { Text, Card, Button, Icon, SearchBar } from 'react-native-elements';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser } from '../utils/auth';
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive,breakpoints } from '../styles//theme';
+import { showAlert } from "../components/ShowAlert";
+import { theme, breakpoints } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { EmptyState, LoadingState } from '../components/ui';
 
 export default function AdminCompaniesListScreen({ navigation }) {
-  const { t,language } = useTranslation();
+  const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const numColumns = width < breakpoints.md ? 1 : width < breakpoints.xl ? 2 : 3;
+
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filteredCompanies, setFilteredCompanies] = useState([]);
   const [search, setSearch] = useState('');
-  const [windowDimensions, setWindowDimensions] = useState(Dimensions.get('window'));
+
   // Check if user is an admin
   useEffect(() => {
     const checkRole = async () => {
@@ -31,7 +28,7 @@ export default function AdminCompaniesListScreen({ navigation }) {
         navigation.goBack();
       }
     };
-    
+
     checkRole();
   }, [navigation]);
 
@@ -39,24 +36,17 @@ export default function AdminCompaniesListScreen({ navigation }) {
   useEffect(() => {
     fetchCompanies();
   }, []);
-  useEffect(() => {
-  const subscription = Dimensions.addEventListener('change', ({ window }) => {
-    setWindowDimensions(window);
-  });
-
-  return () => subscription?.remove();
-}, []);
 
   const fetchCompanies = async () => {
     try {
       setLoading(true);
-      
+
       const user = await getCurrentUser();
       if (!user) {
         showAlert(t('Alerts', 'error'), t('AdminCompaniesListScreen', 'userNotFound'));
         return;
       }
-      
+
       // Fetch companies where admin_id equals user.id
       const { data, error } = await supabase
         .from('companies')
@@ -70,9 +60,9 @@ export default function AdminCompaniesListScreen({ navigation }) {
         `)
         .eq('admin_id', user.id)
         .order('created_at', { ascending: false });
-      
+
       if (error) throw error;
-      
+
       setCompanies(data || []);
       setFilteredCompanies(data || []);
     } catch (error) {
@@ -83,24 +73,25 @@ export default function AdminCompaniesListScreen({ navigation }) {
       setRefreshing(false);
     }
   };
+
   const updateSearch = (text) => {
-  setSearch(text);
-  
-  if (text.trim() === '') {
-    setFilteredCompanies(companies);
-    return;
-  }
-  
-  const filtered = companies.filter(company => {
-    const searchTerm = text.toLowerCase();
-    
-    return company.company_name?.toLowerCase().includes(searchTerm) || 
-           company.company_email?.toLowerCase().includes(searchTerm) ||
-           company.countries?.country_name?.toLowerCase().includes(searchTerm);
-  });
-  
-  setFilteredCompanies(filtered);
-};
+    setSearch(text);
+
+    if (text.trim() === '') {
+      setFilteredCompanies(companies);
+      return;
+    }
+
+    const filtered = companies.filter(company => {
+      const searchTerm = text.toLowerCase();
+
+      return company.company_name?.toLowerCase().includes(searchTerm) ||
+             company.company_email?.toLowerCase().includes(searchTerm) ||
+             company.countries?.country_name?.toLowerCase().includes(searchTerm);
+    });
+
+    setFilteredCompanies(filtered);
+  };
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -108,101 +99,93 @@ export default function AdminCompaniesListScreen({ navigation }) {
   };
 
   const viewCompanyProfile = (companyId) => {
-    navigation.navigate("Home",{screen:'AdminCompanyProfile', params:{ companyId }});
+    navigation.navigate("Home", { screen: 'AdminCompanyProfile', params: { companyId } });
   };
-  const getGridItemWidth = () => {
-  const width = windowDimensions.width;
-  if (width < breakpoints.md) {
-    return 1; // Mobile: 1 column (< 414px)
-  } else if (width < breakpoints.xl) {
-    return 2; // Tablet: 2 columns (414px - 1024px)
-  } else {
-    return 3; // Desktop: 3 columns (> 1024px)
-  }
-};
+
   if (loading && !refreshing) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
-    );
+    return <LoadingState />;
   }
 
-  return (
-    <ScrollView 
-      style={styles.container}
-      contentContainerStyle={styles.contentContainer}
-    >
-      <View style={styles.header}>
-        <Text h4>{t('AdminCompaniesListScreen', 'title')}</Text>
-        <Button
-         
-          onPress={handleRefresh}
-          loading={refreshing}
-          type="clear"
-          title={t('AdminCompaniesListScreen', 'updateCompanies')}
-          titleStyle={{ color: theme.colors.primary }}
-        />
-      </View>
-      <SearchBar
-      searchIcon={{ type: 'font-awesome-5', name: 'search', solid: true, size: 18 }}
-      clearIcon={{ type: 'font-awesome-5', name: 'times-circle', solid: true, size: 18 }}
-  placeholder={t('AdminCompaniesListScreen', 'searchCompaniesPlaceholder')}
-  onChangeText={updateSearch}
-  value={search}
-  containerStyle={styles.searchBarContainer}
-  inputContainerStyle={styles.searchBarInputContainer}
-  lightTheme
-  round
-/>
-      {filteredCompanies.length === 0 ? (
-        <Card containerStyle={styles.noDataCard}>
-          <Text style={styles.noDataText}>{t('AdminCompaniesListScreen', 'noCompaniesFound')}</Text>
-        </Card>
-      ) : (
-        <View style={commonStyles.offerGridContainer}>
-        {filteredCompanies.map((company) => (
-          <View 
-              key={company.id}
-              style={[
-                  commonStyles.offerGridItem,
-                  { width: getGridItemWidth() }
-               ]}
-        >
-          <Card key={company.id} containerStyle={styles.card}>
-            <Card.Title style={styles.cardTitle}>{company.company_name}</Card.Title>
-            
-            <View style={styles.infoRow}>
-              <Icon name="mail-outline" type="ionicon" size={theme.spacing.lg} color={theme.colors.primary} />
-              <Text style={styles.infoText}>{company.company_email || t('AdminCompaniesListScreen', 'noEmailProvided')}</Text>
-            </View>
-            
-            <View style={styles.infoRow}>
-              <Icon name="globe-outline" type="ionicon" size={theme.spacing.lg} color={theme.colors.primary} />
-              <Text style={styles.infoText}>
-                {company.countries?.country_name || t('AdminCompaniesListScreen', 'countryNotSpecified')}
-              </Text>
-            </View>
-            
-            <View style={styles.infoRow}>
-              <Icon name="location-outline" type="ionicon" size={theme.spacing.lg} color={theme.colors.primary} />
-              <Text style={styles.infoText}>{company.address || t('AdminCompaniesListScreen', 'noAddressProvided')}</Text>
-            </View>
-            
-            <Button
-              title={t('AdminCompaniesListScreen', 'viewProfile')}
-              onPress={() => viewCompanyProfile(company.id)}
-              buttonStyle={styles.viewButton}
-              icon={<Icon  name="arrow-right" type="font-awesome-5" solid color={theme.colors.textWhite} size={theme.spacing.lg} />}
-              iconRight
-              iconContainerStyle={styles.buttonIcon}
-            />
-          </Card>
-          </View>
-        ))}
+  const renderCompany = ({ item: company }) => (
+    <View style={[styles.gridItem, { maxWidth: `${100 / numColumns}%` }]}>
+      <Card containerStyle={styles.card}>
+        <Card.Title style={styles.cardTitle}>{company.company_name}</Card.Title>
+
+        <View style={styles.infoRow}>
+          <Icon name="mail-outline" type="ionicon" size={theme.spacing.lg} color={theme.colors.primary} />
+          <Text style={styles.infoText}>{company.company_email || t('AdminCompaniesListScreen', 'noEmailProvided')}</Text>
         </View>
-      )}
-    </ScrollView>
+
+        <View style={styles.infoRow}>
+          <Icon name="globe-outline" type="ionicon" size={theme.spacing.lg} color={theme.colors.primary} />
+          <Text style={styles.infoText}>
+            {company.countries?.country_name || t('AdminCompaniesListScreen', 'countryNotSpecified')}
+          </Text>
+        </View>
+
+        <View style={styles.infoRow}>
+          <Icon name="location-outline" type="ionicon" size={theme.spacing.lg} color={theme.colors.primary} />
+          <Text style={styles.infoText}>{company.address || t('AdminCompaniesListScreen', 'noAddressProvided')}</Text>
+        </View>
+
+        <Button
+          title={t('AdminCompaniesListScreen', 'viewProfile')}
+          onPress={() => viewCompanyProfile(company.id)}
+          buttonStyle={styles.viewButton}
+          icon={<Icon name="arrow-forward" type="ionicon" color={theme.colors.textWhite} size={theme.spacing.lg} />}
+          iconRight
+          iconContainerStyle={styles.buttonIcon}
+        />
+      </Card>
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      <FlatList
+        data={filteredCompanies}
+        renderItem={renderCompany}
+        keyExtractor={(item) => String(item.id)}
+        numColumns={numColumns}
+        key={numColumns}
+        columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+        ListHeaderComponent={
+          <>
+            <View style={styles.header}>
+              <Text h4 style={styles.title}>{t('AdminCompaniesListScreen', 'title')}</Text>
+              <Button
+                onPress={handleRefresh}
+                loading={refreshing}
+                type="clear"
+                title={t('AdminCompaniesListScreen', 'updateCompanies')}
+                titleStyle={{ color: theme.colors.primary }}
+              />
+            </View>
+            <SearchBar
+              searchIcon={{ type: 'font-awesome-5', name: 'search', solid: true, size: 18 }}
+              clearIcon={{ type: 'font-awesome-5', name: 'times-circle', solid: true, size: 18 }}
+              placeholder={t('AdminCompaniesListScreen', 'searchCompaniesPlaceholder')}
+              onChangeText={updateSearch}
+              value={search}
+              containerStyle={styles.searchBarContainer}
+              inputContainerStyle={styles.searchBarInputContainer}
+              lightTheme
+              round
+            />
+          </>
+        }
+        ListEmptyComponent={
+          <EmptyState
+            icon="business-outline"
+            title={t('AdminCompaniesListScreen', 'noCompaniesFound')}
+          />
+        }
+      />
+    </View>
   );
 }
 
@@ -211,27 +194,36 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  contentContainer: {
+  listContent: {
     padding: theme.spacing.md,
+    paddingBottom: 80,
   },
-  loadingContainer: {
+  gridItem: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
+    width: '100%',
+  },
+  columnWrapper: {
+    gap: theme.spacing.md,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
+  },
+  title: {
+    fontSize: theme.typography.h3.fontSize,
+    fontWeight: theme.typography.h3.fontWeight,
+    color: theme.typography.h3.color,
   },
   card: {
-    borderRadius: theme.borderRadius.md,
-    marginBottom: theme.spacing.lg,
+    borderRadius: theme.borderRadius.lg,
+    margin: 0,
+    marginBottom: theme.spacing.md,
     padding: theme.spacing.lg,
     backgroundColor: theme.colors.backgroundWhite,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     ...theme.shadows.card,
   },
   cardTitle: {
@@ -247,6 +239,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   infoText: {
+    flex: 1,
     marginLeft: theme.spacing.md,
     fontSize: theme.typography.fontSize.md,
     color: theme.colors.text,
@@ -259,25 +252,14 @@ const styles = StyleSheet.create({
   buttonIcon: {
     marginLeft: theme.spacing.xs,
   },
-  noDataCard: {
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.xl,
-    alignItems: 'center',
-    backgroundColor: theme.colors.backgroundWhite,
-    ...theme.shadows.card,
-  },
-  noDataText: {
-    fontSize: theme.typography.fontSize.md,
-    color: theme.colors.textSecondary,
-  },
   searchBarContainer: {
-  backgroundColor: 'transparent',
-  borderBottomColor: 'transparent',
-  borderTopColor: 'transparent',
-  paddingHorizontal: theme.spacing.md,
-  marginBottom: theme.spacing.md,
-},
-searchBarInputContainer: {
-  backgroundColor: theme.colors.backgroundGray,
-},
+    backgroundColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderTopColor: 'transparent',
+    paddingHorizontal: 0,
+    marginBottom: theme.spacing.md,
+  },
+  searchBarInputContainer: {
+    backgroundColor: theme.colors.backgroundGray,
+  },
 });

@@ -1,38 +1,29 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  ActivityIndicator,
-  TouchableOpacity,
-  Dimensions ,
-} from 'react-native';
-import {
-  Text,
-  Button,
-  Card,
-  SearchBar,
-  Icon
-} from 'react-native-elements';
+import { View, StyleSheet, FlatList, useWindowDimensions } from 'react-native';
+import { Text, Button, Card, SearchBar, Icon } from 'react-native-elements';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser } from '../utils/auth';
 import { showAlert } from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive,breakpoints } from '../styles//theme';
+import { theme, breakpoints } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { EmptyState, LoadingState } from '../components/ui';
 
 const CompanyAgentsListScreen = ({ navigation }) => {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const numColumns = width < breakpoints.md ? 1 : width < breakpoints.xl ? 2 : 3;
+
   const [agents, setAgents] = useState([]);
   const [filteredAgents, setFilteredAgents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [user, setUser] = useState(null);
-  const [windowDimensions, setWindowDimensions] = useState(Dimensions.get('window'));
+
   const fetchAgents = async () => {
     try {
       setRefreshing(true);
-      
+
       // Get current user
       const currentUser = await getCurrentUser();
       if (!currentUser) {
@@ -40,7 +31,7 @@ const CompanyAgentsListScreen = ({ navigation }) => {
         navigation.navigate('Signin');
         return;
       }
-      
+
       // Fetch agents for this company
       const { data, error } = await supabase
         .from('agents')
@@ -56,7 +47,7 @@ const CompanyAgentsListScreen = ({ navigation }) => {
         .eq('company_id', currentUser.id);
 
       if (error) throw error;
-      
+
       setAgents(data);
       setFilteredAgents(data);
     } catch (error) {
@@ -86,7 +77,7 @@ const CompanyAgentsListScreen = ({ navigation }) => {
           navigation.navigate('Login');
           return;
         }
-        
+
         setUser(currentUser);
 
         // Fetch agents
@@ -100,45 +91,24 @@ const CompanyAgentsListScreen = ({ navigation }) => {
 
     checkUserAndFetchAgents();
   }, [navigation]);
-  // Handle window resize for responsive grid
-useEffect(() => {
-  const subscription = Dimensions.addEventListener('change', ({ window }) => {
-    setWindowDimensions(window);
-  });
-
-  return () => subscription?.remove();
-}, []);
-
-// Helper to calculate grid item width dynamically
-const getGridItemWidth = () => {
-  const width = windowDimensions.width;
-   if (width < breakpoints.md) {
-    return 1; // Mobile: 1 column (< 414px)
-  } else if (width < breakpoints.xl) {
-    return 2; // Tablet: 2 columns (414px - 1024px)
-  } else {
-    return 3; // Desktop: 3 columns (> 1024px)
-  }
- 
-};
 
   const updateSearch = (text) => {
     setSearch(text);
-    
+
     if (text.trim() === '') {
       setFilteredAgents(agents);
       return;
     }
-    
+
     const filtered = agents.filter(agent => {
       const fullName = `${agent.first_name} ${agent.second_name}`.toLowerCase();
       const searchTerm = text.toLowerCase();
-      
-      return agent.first_name.toLowerCase().includes(searchTerm) || 
+
+      return agent.first_name.toLowerCase().includes(searchTerm) ||
              agent.second_name.toLowerCase().includes(searchTerm) ||
              fullName.includes(searchTerm);
     });
-    
+
     setFilteredAgents(filtered);
   };
 
@@ -158,30 +128,30 @@ const getGridItemWidth = () => {
             onPress: async () => {
               // Get current user again to check permissions
               const currentUser = await getCurrentUser();
-              
+
               if (!currentUser) {
                 showAlert(t('CompanyAgentsListScreen', 'error'), t('CompanyAgentsListScreen', 'userNotFound'));
                 return;
               }
-              
+
               // Check if user is permitted to work
               if (currentUser.app_metadata?.permitted_to_work !== true) {
                 showAlert(t('CompanyAgentsListScreen', 'permissionDenied'), t('CompanyAgentsListScreen', 'permissionDenied'));
                 return;
               }
-              
+
               // Delete the agent
               const { error } = await supabase
                 .from('agents')
                 .delete()
                 .eq('id', agentId);
-              
+
               if (error) throw error;
-              
+
               // Update the agents list
               setAgents(agents.filter(agent => agent.id !== agentId));
               setFilteredAgents(filteredAgents.filter(agent => agent.id !== agentId));
-              
+
               showAlert(t('CompanyAgentsListScreen', 'success'), t('CompanyAgentsListScreen', 'agentDeleted'));
             },
             style: 'destructive'
@@ -195,87 +165,87 @@ const getGridItemWidth = () => {
   };
 
   if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
-    );
+    return <LoadingState />;
   }
+
+  const renderAgent = ({ item: agent }) => (
+    <View style={[styles.gridItem, { maxWidth: `${100 / numColumns}%` }]}>
+      <Card containerStyle={styles.agentCard}>
+        <View style={styles.agentHeader}>
+          <Text style={styles.agentName}>
+            {agent.first_name} {agent.second_name}
+          </Text>
+        </View>
+
+        <Text style={styles.agentCountry}>
+          {t('CompanyAgentsListScreen', 'country')}: {agent.countries?.country_name || t('CompanyAgentsListScreen', 'notSpecified')}
+        </Text>
+
+        <View style={styles.actionButtons}>
+          <Button
+            title={t('CompanyAgentsListScreen', 'viewProfile')}
+            type="outline"
+            buttonStyle={styles.viewButton}
+            onPress={() => navigation.navigate("Home", {
+              screen: "CompanyAgentProfile",
+              params: { agentId: agent.id }
+            })}
+          />
+
+          <Button
+            icon={<Icon name="trash-outline" type="ionicon" color={theme.colors.textWhite} size={theme.spacing.xl} />}
+            buttonStyle={styles.deleteButton}
+            onPress={() => handleDeleteAgent(agent.id, `${agent.first_name} ${agent.second_name}`)}
+          />
+        </View>
+      </Card>
+    </View>
+  );
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text h4 style={styles.headerTitle}>{t('CompanyAgentsListScreen', 'yourAgents')}</Text>
-        <Button
-         title={t('CompanyAgentsListScreen', 'refreshAgents')}
-          type="clear"
-          loading={refreshing}
-          onPress={fetchAgents}
-          buttonStyle={styles.refreshButton}
-        />
-      </View>
-      
-      <SearchBar
-        searchIcon={{ type: 'font-awesome-5', name: 'search', solid: true, size: 18 }}
-        clearIcon={{ type: 'font-awesome-5', name: 'times-circle', solid: true, size: 18 }}
-        placeholder={t('CompanyAgentsListScreen', 'searchAgentsPlaceholder')}
-        onChangeText={updateSearch}
-        value={search}
-        containerStyle={styles.searchBarContainer}
-        inputContainerStyle={styles.searchBarInputContainer}
-        lightTheme
-        round
-      />
-      
-      <ScrollView style={styles.scrollView}>
-        {filteredAgents.length === 0 ? (
-          <Card containerStyle={styles.noAgentsCard}>
-            <Text style={styles.noAgentsText}>{t('CompanyAgentsListScreen', 'noAgents')}</Text>
-          </Card>
-        ) : (
-          <View style={commonStyles.offerGridContainer}>
-          {filteredAgents.map(agent => (
-             <View 
-                key={agent.id}
-                style={[
-                  commonStyles.offerGridItem,
-                  { width: getGridItemWidth() }
-                ]}
-              >
-            <Card key={agent.id} containerStyle={styles.agentCard}>
-              <View style={styles.agentHeader}>
-                
-                <Text style={styles.agentName}>
-                  {agent.first_name} {agent.second_name}
-                </Text>
-               
-              </View>
-              
-              <Text style={styles.agentCountry}>
-                {t('CompanyAgentsListScreen', 'country')}: {agent.countries?.country_name || t('CompanyAgentsListScreen', 'notSpecified')}
-              </Text>
-              
-              <View style={styles.actionButtons}>
-                <Button
-                  title={t('CompanyAgentsListScreen', 'viewProfile')}
-                  type="outline"
-                  buttonStyle={styles.viewButton}
-                  onPress={() => navigation.navigate("Home",{screen: "CompanyAgentProfile",params:
-                    { agentId: agent.id }})}
-                />
-                
-                <Button
-                  icon={ <Icon name="trash-outline" type="ionicon" color={theme.colors.textWhite} size={theme.spacing.xl} />}
-                  buttonStyle={styles.deleteButton}
-                  onPress={() => handleDeleteAgent(agent.id, `${agent.first_name} ${agent.second_name}`)}
-                />
-              </View>
-            </Card>
+      <FlatList
+        data={filteredAgents}
+        renderItem={renderAgent}
+        keyExtractor={(item) => String(item.id)}
+        numColumns={numColumns}
+        key={numColumns}
+        columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshing={refreshing}
+        onRefresh={fetchAgents}
+        ListHeaderComponent={
+          <>
+            <View style={styles.header}>
+              <Text h4 style={styles.headerTitle}>{t('CompanyAgentsListScreen', 'yourAgents')}</Text>
+              <Button
+                title={t('CompanyAgentsListScreen', 'refreshAgents')}
+                type="clear"
+                loading={refreshing}
+                onPress={fetchAgents}
+                buttonStyle={styles.refreshButton}
+                titleStyle={{ color: theme.colors.primary }}
+              />
             </View>
-          ))}
-          </View>
-        )}
-      </ScrollView>
+
+            <SearchBar
+              searchIcon={{ type: 'font-awesome-5', name: 'search', solid: true, size: 18 }}
+              clearIcon={{ type: 'font-awesome-5', name: 'times-circle', solid: true, size: 18 }}
+              placeholder={t('CompanyAgentsListScreen', 'searchAgentsPlaceholder')}
+              onChangeText={updateSearch}
+              value={search}
+              containerStyle={styles.searchBarContainer}
+              inputContainerStyle={styles.searchBarInputContainer}
+              lightTheme
+              round
+            />
+          </>
+        }
+        ListEmptyComponent={
+          <EmptyState icon="people-outline" title={t('CompanyAgentsListScreen', 'noAgents')} />
+        }
+      />
     </View>
   );
 };
@@ -285,13 +255,22 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
+  listContent: {
+    padding: theme.spacing.md,
+    paddingBottom: 80,
+  },
+  gridItem: {
+    flex: 1,
+    width: '100%',
+  },
+  columnWrapper: {
+    gap: theme.spacing.md,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.lg,
-    paddingBottom: theme.spacing.xs,
+    marginBottom: theme.spacing.md,
   },
   headerTitle: {
     fontSize: theme.typography.h3.fontSize,
@@ -301,30 +280,24 @@ const styles = StyleSheet.create({
   refreshButton: {
     padding: theme.spacing.sm,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-  },
   searchBarContainer: {
     backgroundColor: 'transparent',
     borderBottomColor: 'transparent',
     borderTopColor: 'transparent',
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: 0,
     marginBottom: theme.spacing.md,
   },
   searchBarInputContainer: {
     backgroundColor: theme.colors.backgroundGray,
   },
-  scrollView: {
-    flex: 1,
-  },
   agentCard: {
-    borderRadius: theme.borderRadius.md,
-    marginBottom: theme.spacing.lg,
+    borderRadius: theme.borderRadius.lg,
+    margin: 0,
+    marginBottom: theme.spacing.md,
     padding: theme.spacing.lg,
     backgroundColor: theme.colors.backgroundWhite,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     ...theme.shadows.card,
   },
   agentHeader: {
@@ -337,10 +310,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     fontWeight: theme.typography.fontWeight.bold,
     color: theme.colors.text,
-  },
-  agentId: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.textSecondary,
   },
   agentCountry: {
     fontSize: theme.typography.fontSize.md,
@@ -362,16 +331,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.md,
     paddingHorizontal: theme.spacing.xl,
   },
-  noAgentsCard: {
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.xl,
-    alignItems: 'center',
-    backgroundColor: theme.colors.backgroundWhite,
-    ...theme.shadows.card,
-  },
-  noAgentsText: {
-    fontSize: theme.typography.fontSize.md,
-    color: theme.colors.textSecondary,
-  },
 });
+
 export default CompanyAgentsListScreen;

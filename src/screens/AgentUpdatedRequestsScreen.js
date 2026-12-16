@@ -1,63 +1,56 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  ActivityIndicator,
-  TouchableOpacity,
-  RefreshControl,
-   Dimensions,
-  
-} from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, StyleSheet, FlatList, useWindowDimensions } from 'react-native';
 import { Text, Card, Button, Icon, Badge } from 'react-native-elements';
 import { useFocusEffect } from '@react-navigation/native';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import format from 'date-fns/format';
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, responsive, screenSize,breakpoints } from '../styles/theme';
+import { showAlert } from "../components/ShowAlert";
+import { theme, breakpoints } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { EmptyState, LoadingState } from '../components/ui';
 
 const AgentUpdatedRequestsScreen = ({ navigation }) => {
-  const { t,language } = useTranslation();
+  const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const numColumns = width < breakpoints.md ? 1 : width < breakpoints.xl ? 2 : 3;
+
   const [loading, setLoading] = useState(true);
   const [updatedRequests, setUpdatedRequests] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
-  const [windowDimensions, setWindowDimensions] = useState(Dimensions.get('window'));
 
   const fetchUpdatedRequests = async () => {
     try {
       setLoading(true);
-      
-              // Check if user is an agent
-        const isAgent = await checkUserRole('agent');
-        if (!isAgent) {
-          showAlert(t('Alerts', 'accessDenied'), t('AgentUpdatedRequestsScreen', 'accessDenied'));
-          navigation.goBack();
-          return;
-        }
-      
-              // Get current user
-        const user = await getCurrentUser();
-        if (!user) {
-          showAlert(t('Alerts', 'error'), t('AgentUpdatedRequestsScreen', 'userNotFound'));
-          await signOut(navigation);
-          return;
-        }
-      
+
+      // Check if user is an agent
+      const isAgent = await checkUserRole('agent');
+      if (!isAgent) {
+        showAlert(t('Alerts', 'accessDenied'), t('AgentUpdatedRequestsScreen', 'accessDenied'));
+        navigation.goBack();
+        return;
+      }
+
+      // Get current user
+      const user = await getCurrentUser();
+      if (!user) {
+        showAlert(t('Alerts', 'error'), t('AgentUpdatedRequestsScreen', 'userNotFound'));
+        await signOut(navigation);
+        return;
+      }
+
       // Fetch updated requests using RPC function
-      // Note: Changed parameter name from 'agent_id' to 'agent' based on error logs
       const { data, error } = await supabase.rpc('agent_updated_requests_details', {
         agent: user.id
       });
-      
+
       if (error) throw error;
-      
+
       setUpdatedRequests(data || []);
-          } catch (error) {
-        console.error('Error fetching updated requests:', error);
-        showAlert(t('Alerts', 'error'), t('AgentUpdatedRequestsScreen', 'loadError'));
-      } finally {
+    } catch (error) {
+      console.error('Error fetching updated requests:', error);
+      showAlert(t('Alerts', 'error'), t('AgentUpdatedRequestsScreen', 'loadError'));
+    } finally {
       setLoading(false);
       setRefreshing(false);
     }
@@ -69,35 +62,14 @@ const AgentUpdatedRequestsScreen = ({ navigation }) => {
       fetchUpdatedRequests();
     }, [])
   );
- // Handle window resize for responsive grid
-useEffect(() => {
-  const subscription = Dimensions.addEventListener('change', ({ window }) => {
-    setWindowDimensions(window);
-  });
 
-  return () => subscription?.remove();
-}, []);
-
-// Helper to calculate grid item width dynamically
-const getGridItemWidth = () => {
-  const width = windowDimensions.width;
-   if (width < breakpoints.md) {
-    return 1; // Mobile: 1 column (< 414px)
-  } else if (width < breakpoints.xl) {
-    return 2; // Tablet: 2 columns (414px - 1024px)
-  } else {
-    return 3; // Desktop: 3 columns (> 1024px)
-  }
-  
-};
   const onRefresh = () => {
     setRefreshing(true);
     fetchUpdatedRequests();
   };
 
   const handleViewRequest = (requestId, offerId) => {
-    navigation.navigate("Home",{screen:'AgentTravelRequestDetails',params: { requestId, offerId }});
-   
+    navigation.navigate("Home", { screen: 'AgentTravelRequestDetails', params: { requestId, offerId } });
   };
 
   const formatDate = (dateString) => {
@@ -109,132 +81,120 @@ const getGridItemWidth = () => {
   };
 
   if (loading && !refreshing) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
-    );
+    return <LoadingState />;
   }
+
+  const renderRequest = ({ item }) => (
+    <View style={[styles.gridItem, { maxWidth: `${100 / numColumns}%` }]}>
+      <Card containerStyle={styles.card}>
+        <View style={styles.cardHeader}>
+          <View style={styles.requestInfo}>
+            <Text style={styles.destination}>
+              {item.request_area_name}, {item.request_country_name}
+            </Text>
+            <Text style={styles.updatedDate}>
+              {t('AgentUpdatedRequestsScreen', 'updatedDate')}: {formatDate(item.updated_at)}
+            </Text>
+          </View>
+          <Badge
+            value="UPDATED"
+            status="error"
+            containerStyle={styles.statusBadgeContainer}
+          />
+        </View>
+
+        <Card.Divider />
+
+        {/* Date Range */}
+        <View style={styles.detailRow}>
+          <Icon name="calendar-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.primary} />
+          <Text style={styles.detailText}>
+            <Text style={styles.detailLabel}>{t('AgentUpdatedRequestsScreen', 'travelDates')}: </Text>
+            {formatDate(item.start_date)} - {formatDate(item.end_date)}
+          </Text>
+        </View>
+
+        {/* Travelers */}
+        <View style={styles.detailRow}>
+          <Icon name="people-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.primary} />
+          <Text style={styles.detailText}>
+            <Text style={styles.detailLabel}>{t('AgentUpdatedRequestsScreen', 'travelers')}: </Text>
+            {item.adults} {item.adults === 1 ? t('AgentUpdatedRequestsScreen', 'adult') : t('AgentUpdatedRequestsScreen', 'adults')}
+            {item.children && item.children.length > 0 ?
+              `, ${item.children.length} ${item.children.length === 1 ? t('AgentUpdatedRequestsScreen', 'child') : t('AgentUpdatedRequestsScreen', 'children')}` :
+              `, ${t('AgentUpdatedRequestsScreen', 'noChildren')}`}
+          </Text>
+        </View>
+
+        {/* Nationality */}
+        <View style={styles.detailRow}>
+          <Icon name="flag-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.primary} />
+          <Text style={styles.detailText}>
+            <Text style={styles.detailLabel}>{t('AgentUpdatedRequestsScreen', 'nationality')}: </Text>
+            {item.travelers_nationality_name}
+          </Text>
+        </View>
+
+        <Button
+          title={t('AgentUpdatedRequestsScreen', 'viewDetails')}
+          icon={
+            <Icon
+              name="arrow-forward"
+              type="ionicon"
+              color={theme.colors.textWhite}
+              size={theme.responsiveComponents.icon.small}
+              style={{ marginRight: theme.spacing.sm }}
+            />
+          }
+          buttonStyle={styles.viewButton}
+          onPress={() => handleViewRequest(item.request_id, item.offer_id)}
+        />
+      </Card>
+    </View>
+  );
 
   return (
     <View style={styles.container}>
       {/* Header with count */}
       <View style={styles.headerContainer}>
         <Text style={styles.headerTitle}>{t('AgentUpdatedRequestsScreen', 'title')}</Text>
-        <Badge 
-          value={updatedRequests.length} 
-          status="error" 
-          containerStyle={styles.badgeContainer} 
+        <Badge
+          value={updatedRequests.length}
+          status="error"
+          containerStyle={styles.badgeContainer}
           textStyle={styles.badgeText}
         />
       </View>
-      
+
       {/* Info banner */}
       {updatedRequests.length > 0 && (
         <View style={styles.infoBanner}>
           <Icon name="information-circle-outline" type="ionicon" color={theme.colors.primary} size={theme.responsiveComponents.icon.medium} />
-                      <Text style={styles.infoText}>
-              {t('AgentUpdatedRequestsScreen', 'theseRequestsUpdated')}
-            </Text>
+          <Text style={styles.infoText}>
+            {t('AgentUpdatedRequestsScreen', 'theseRequestsUpdated')}
+          </Text>
         </View>
       )}
-      
-      <ScrollView 
-        style={styles.scrollView}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            colors={[theme.colors.primary]}
+
+      <FlatList
+        data={updatedRequests}
+        renderItem={renderRequest}
+        keyExtractor={(item) => String(item.request_id)}
+        numColumns={numColumns}
+        key={numColumns}
+        columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        ListEmptyComponent={
+          <EmptyState
+            icon="checkmark-circle-outline"
+            iconColor={theme.colors.success}
+            title={t('AgentUpdatedRequestsScreen', 'noUpdatedRequests')}
           />
         }
-      >
-        {updatedRequests.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <Icon name="checkmark-circle-outline" type="ionicon" size={responsive(50, 60, 60, 60, 60)} color={theme.colors.success} />
-            <Text style={styles.emptyText}>{t('AgentUpdatedRequestsScreen', 'noUpdatedRequests')}</Text>
-          </View>
-        ) : (
-         <View style={commonStyles.offerGridContainer}>
-         {updatedRequests.map((item, index) => (
-          <View 
-                key={item.request_id}
-                style={[
-                  commonStyles.offerGridItem,
-                  { width: getGridItemWidth() }
-                ]}
-              >
-            <Card key={item.request_id} containerStyle={styles.card}>
-              <View style={styles.cardHeader}>
-                <View style={styles.requestInfo}>
-                
-                  <Text style={styles.destination}>
-                  {item.request_area_name}, {item.request_country_name}
-                  </Text>
-                  <Text style={styles.updatedDate}>
-                    {t('AgentUpdatedRequestsScreen', 'updatedDate')}: {formatDate(item.updated_at)}
-                  </Text>
-                </View>
-                <Badge 
-                  value="UPDATED" 
-                  status="error" 
-                  containerStyle={styles.statusBadgeContainer} 
-                />
-              </View>
-              
-              <Card.Divider />
-              
-              {/* Date Range */}
-              <View style={styles.detailRow}>
-                <Icon name="calendar-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.primary}  />
-                                  <Text style={styles.detailText}>
-                    <Text style={styles.detailLabel}>{t('AgentUpdatedRequestsScreen', 'travelDates')}: </Text>
-                    {formatDate(item.start_date)} - {formatDate(item.end_date)}
-                  </Text>
-              </View>
-              
-              {/* Travelers */}
-              <View style={styles.detailRow}>
-                <Icon name="people-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.primary} />
-                                  <Text style={styles.detailText}>
-                    <Text style={styles.detailLabel}>{t('AgentUpdatedRequestsScreen', 'travelers')}: </Text>
-                    {item.adults} {item.adults === 1 ? t('AgentUpdatedRequestsScreen', 'adult') : t('AgentUpdatedRequestsScreen', 'adults')}
-                    {item.children && item.children.length > 0 ? 
-                      `, ${item.children.length} ${item.children.length === 1 ? t('AgentUpdatedRequestsScreen', 'child') : t('AgentUpdatedRequestsScreen', 'children')}` : 
-                      `, ${t('AgentUpdatedRequestsScreen', 'noChildren')}`}
-                  </Text>
-              </View>
-              
-              {/* Nationality */}
-              <View style={styles.detailRow}>
-                <Icon name="flag-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.primary} />
-                                  <Text style={styles.detailText}>
-                    <Text style={styles.detailLabel}>{t('AgentUpdatedRequestsScreen', 'nationality')}: </Text>
-                    {item.travelers_nationality_name}
-                  </Text>
-              </View>
-              
-                              <Button
-                  title={t('AgentUpdatedRequestsScreen', 'viewDetails')}
-                icon={
-                  <Icon
-                    name="arrow-right"
-                    type="font-awesome-5"
-                    solid
-                    color={theme.colors.textWhite}
-                    size={theme.responsiveComponents.icon.small}
-                    style={{ marginRight: theme.spacing.sm }}
-                  />
-                }
-                buttonStyle={styles.viewButton}
-                onPress={() => handleViewRequest(item.request_id, item.offer_id)}
-              />
-            </Card>
-            </View>
-          ))}
-          </View>
-        )}
-      </ScrollView>
+      />
     </View>
   );
 };
@@ -243,11 +203,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   headerContainer: {
     flexDirection: 'row',
@@ -287,14 +242,25 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: theme.typography.fontSize.sm,
   },
-  scrollView: {
+  listContent: {
+    padding: theme.spacing.sm,
+    paddingBottom: 80,
+  },
+  gridItem: {
     flex: 1,
-    marginTop: theme.spacing.sm,
+    width: '100%',
+  },
+  columnWrapper: {
+    gap: theme.spacing.sm,
   },
   card: {
-    borderRadius: theme.borderRadius.md,
-    marginBottom: theme.spacing.lg,
+    borderRadius: theme.borderRadius.lg,
+    margin: 0,
+    marginBottom: theme.spacing.md,
     padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.card,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -336,17 +302,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.md,
     marginTop: theme.spacing.sm,
   },
-  emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: theme.spacing.huge,
-  },
-  emptyText: {
-    marginTop: theme.spacing.lg,
-    fontSize: theme.typography.fontSize.lg,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-  },
 });
+
 export default AgentUpdatedRequestsScreen;

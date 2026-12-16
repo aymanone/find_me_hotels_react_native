@@ -194,10 +194,10 @@ export const AppButton = ({
 /**
  * Friendly empty state with a vector icon (no new image assets required).
  */
-export const EmptyState = ({ icon = 'inbox-outline', title, message, action, style }) => (
+export const EmptyState = ({ icon = 'inbox-outline', iconColor = theme.colors.primary, title, message, action, style }) => (
   <View style={[styles.empty, style]}>
     <View style={styles.emptyIconWrap}>
-      <Icon name={icon} type="ionicon" size={responsive(32, 40, 40, 44, 44)} color={theme.colors.primary} />
+      <Icon name={icon} type="ionicon" size={responsive(32, 40, 40, 44, 44)} color={iconColor} />
     </View>
     {!!title && <Text style={styles.emptyTitle}>{title}</Text>}
     {!!message && <Text style={styles.emptyMessage}>{message}</Text>}
