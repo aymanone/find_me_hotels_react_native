@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AppState, View, Text, ActivityIndicator, Platform} from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createDrawerNavigator } from '@react-navigation/drawer';
@@ -48,6 +48,7 @@ import {
 } from '../utils/channelUtils';
 import supabase from '../config/supabase';
 import { Linking } from 'react-native';
+import { theme, responsive } from '../styles/theme';
 import UpdatedRequestsBadge from '../components/UpdatedRequestsBadge';
 import ClientNewOffersBadge from '../components/ClientNewOffersBadge';
 
@@ -56,6 +57,20 @@ import ClientNewOffersBadge from '../components/ClientNewOffersBadge';
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 const Drawer = createDrawerNavigator();
+
+// Single React Navigation theme so headers, tabs and drawer share the app palette.
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: theme.colors.primary,
+    background: theme.colors.background,
+    card: theme.colors.headerBackground,
+    text: theme.colors.text,
+    border: theme.colors.borderLight,
+    notification: theme.colors.notification,
+  },
+};
 
 // Optimize screen components with React.memo and proper comparison
 const MemoizedTravelRequestForm = React.memo(TravelRequestForm);
@@ -116,6 +131,18 @@ const createTabScreenOptions = () => (route) => ({
     return <Icon name={iconName} type="ionicon" size={size} color={color} />;
   },
   headerShown: false,
+  tabBarActiveTintColor: theme.colors.tabBarActive,
+  tabBarInactiveTintColor: theme.colors.tabBarInactive,
+  tabBarStyle: {
+    backgroundColor: theme.colors.tabBarBackground,
+    borderTopColor: theme.colors.borderLight,
+    paddingTop: responsive(4, 6, 6, 6, 6),
+  },
+  tabBarLabelStyle: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.semibold,
+  },
+  tabBarHideOnKeyboard: true,
 });
 
 // Improved tab listeners with proper stack reset
@@ -134,13 +161,23 @@ const createTabListeners = () => (navigation) => ({
 // Memoized drawer screen options
 const createDrawerScreenOptions = () => (navigation) => ({
   headerShown: true,
+  headerShadowVisible: false,
+  headerStyle: {
+    backgroundColor: theme.colors.headerBackground,
+  },
+  headerTintColor: theme.colors.headerText,
+  headerTitleStyle: {
+    color: theme.colors.headerText,
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.semibold,
+  },
   headerLeft: () => (
     <Button
       icon={{
         name: "menu",
         type: "ionicon",
         size: 24,
-        color: "#333"
+        color: theme.colors.headerText
       }}
       type="clear"
       onPress={() => navigation.toggleDrawer()}
@@ -148,11 +185,21 @@ const createDrawerScreenOptions = () => (navigation) => ({
     />
   ),
   drawerStyle: {
-    backgroundColor: '#f8f8f8',
+    backgroundColor: theme.colors.drawerBackground,
     width: '70%',
   },
+  drawerActiveTintColor: theme.colors.drawerActiveText,
+  drawerInactiveTintColor: theme.colors.textSecondary,
+  drawerActiveBackgroundColor: theme.colors.drawerActiveBackground,
+  drawerLabelStyle: {
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.medium,
+  },
+  drawerItemStyle: {
+    borderRadius: theme.borderRadius.md,
+  },
   drawerType: 'front',
-  overlayColor: 'rgba(0,0,0,0.5)',
+  overlayColor: theme.colors.overlay,
   swipeEnabled: true,
 });
 
@@ -305,10 +352,10 @@ const ClientDrawer = React.memo(function ClientDrawer() {
         options={{
           title: t("ClientDrawer","SignOut"),
           drawerIcon: ({ color }) => (
-            <Icon name="exit-outline" type="ionicon" size={22} color="#FF3B30" />
+            <Icon name="exit-outline" type="ionicon" size={22} color={theme.colors.error} />
           ),
           drawerLabelStyle: {
-            color: '#FF3B30'
+            color: theme.colors.error
           }
         }}
       />
@@ -468,10 +515,10 @@ const AgentDrawer = React.memo(function AgentDrawer() {
         options={{
           title: t("AgentDrawer","SignOut"),
           drawerIcon: ({ color }) => (
-            <Icon name="exit-outline" type="ionicon" size={22} color="#FF3B30" />
+            <Icon name="exit-outline" type="ionicon" size={22} color={theme.colors.error} />
           ),
           drawerLabelStyle: {
-            color: '#FF3B30'
+            color: theme.colors.error
           }
         }}
       />
@@ -601,10 +648,10 @@ const CompanyDrawer = React.memo(function CompanyDrawer() {
         options={{
           title:t("CompanyDrawer","SignOut") ,
           drawerIcon: ({ color }) => (
-            <Icon name="exit-outline" type="ionicon" size={22} color="#FF3B30" />
+            <Icon name="exit-outline" type="ionicon" size={22} color={theme.colors.error} />
           ),
           drawerLabelStyle: {
-            color: '#FF3B30'
+            color: theme.colors.error
           }
         }}
       />
@@ -732,10 +779,10 @@ const AdminDrawer = React.memo(function AdminDrawer() {
         options={{
           title: t("AdminDrawer","SignOut"),
           drawerIcon: ({ color }) => (
-            <Icon name="exit-outline" type="ionicon" size={22} color="#FF3B30" />
+            <Icon name="exit-outline" type="ionicon" size={22} color={theme.colors.error} />
           ),
           drawerLabelStyle: {
-            color: '#FF3B30'
+            color: theme.colors.error
           }
         }}
       />
@@ -1039,14 +1086,15 @@ export default function AppNavigator({navigationRef}) {
 
   if (isAuthLoading) {
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-      <ActivityIndicator size="large" />
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.background }}>
+      <ActivityIndicator size="large" color={theme.colors.primary} />
     </View>
   );
 }
  
   return (
     <NavigationContainer ref={navigationRef}
+     theme={navigationTheme}
      onStateChange={() => {
         if (Platform.OS === 'web' && typeof window !== 'undefined' && window.gtag) {
           //window.gtag('config', 'G-2WEP5WYXXW', {
@@ -1056,7 +1104,7 @@ export default function AppNavigator({navigationRef}) {
       }}
      linking={linking}>
 
-      <Stack.Navigator>
+      <Stack.Navigator screenOptions={{ contentStyle: { backgroundColor: theme.colors.background } }}>
         {!session || isResettingPassword? authScreens : appScreens}
          <Stack.Screen 
         name="TravelRequestRedirect" 
