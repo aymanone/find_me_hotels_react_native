@@ -193,24 +193,27 @@ const colors = {
   // Status indicator colors
   statusActive: palette.status.active,
   statusInactive: palette.status.inactive,
-};
-const gradients = {
-  primary: ['#FF6B6B', '#FF8C42'],
-  sunset: ['#FF6B6B', '#FFB703', '#FF8C42'],
-  ocean: ['#20C997', '#00B4D8'],
-  accent: ['#FFB703', '#FFA500'],
-};
-const travelColors = {
-  flight: '#00B4D8',
-  hotel: '#FF6B6B',
-  activity: '#FFB703',
-  transport: '#7B2CBF',
-  dining: '#20C997',
-};
-const animation = {
-  fast: 200,
-  normal: 300,
-  slow: 500,
+
+  // Surfaces & navigation (single source of truth for app chrome)
+  surface: palette.white,
+  surfaceAlt: palette.gray[50],
+  overlay: 'rgba(0, 0, 0, 0.5)',
+  onPrimary: palette.white,
+  headerBackground: palette.white,
+  headerText: palette.gray[900],
+  tabBarBackground: palette.white,
+  tabBarActive: palette.primary[500],
+  tabBarInactive: palette.gray[500],
+  drawerBackground: palette.gray[50],
+  drawerActiveBackground: palette.primary[100],
+  drawerActiveText: palette.primary[900],
+
+  // Feedback / emphasis
+  highlight: '#FFD700',
+  highlightBorder: '#F0C400',
+  focusRing: palette.primary[500],
+  dangerDark: '#B02A37',
+  successDark: palette.secondary[900],
 };
 export const theme = {
   // Color Palette - Professional & Easy on Eyes
@@ -314,37 +317,37 @@ statLabel: {
       fontSize: 28,
       fontWeight: '700',
       color: '#212529',
-      lineHeight: 1.2,
+      lineHeight: 34,
     },
     h2: {
       fontSize: 24,
       fontWeight: '600',
       color: '#212529',
-      lineHeight: 1.2,
+      lineHeight: 30,
     },
     h3: {
       fontSize: 20,
       fontWeight: '600',
       color: '#212529',
-      lineHeight: 1.3,
+      lineHeight: 26,
     },
     h4: {
       fontSize: 18,
       fontWeight: '600',
       color: '#212529',
-      lineHeight: 1.3,
+      lineHeight: 24,
     },
     body: {
       fontSize: 16,
       fontWeight: '400',
       color: '#212529',
-      lineHeight: 1.5,
+      lineHeight: 24,
     },
     bodySmall: {
       fontSize: 14,
       fontWeight: '400',
       color: '#6c757d',
-      lineHeight: 1.5,
+      lineHeight: 21,
     },
     label: {
       fontSize: 14,
@@ -356,7 +359,7 @@ statLabel: {
       fontSize: 12,
       fontWeight: '400',
       color: '#6c757d',
-      lineHeight: 1.4,
+      lineHeight: 17,
     },
   },
   
@@ -559,37 +562,37 @@ overlayText: {
       fontSize: responsive(24, 28, 28, 32, 32),
       fontWeight: '700',
       color: '#212529',
-      lineHeight: 1.2,
+      lineHeight: responsive(30, 34, 34, 38, 38),
     },
     h2: {
       fontSize: responsive(20, 24, 24, 26, 26),
       fontWeight: '600',
       color: '#212529',
-      lineHeight: 1.2,
+      lineHeight: responsive(26, 30, 30, 32, 32),
     },
     h3: {
       fontSize: responsive(18, 20, 20, 22, 22),
       fontWeight: '600',
       color: '#212529',
-      lineHeight: 1.3,
+      lineHeight: responsive(24, 26, 26, 28, 28),
     },
     h4: {
       fontSize: responsive(16, 18, 18, 20, 20),
       fontWeight: '600',
       color: '#212529',
-      lineHeight: 1.3,
+      lineHeight: responsive(22, 24, 24, 26, 26),
     },
     body: {
       fontSize: responsive(14, 16, 16, 16, 16),
       fontWeight: '400',
       color: '#212529',
-      lineHeight: 1.5,
+      lineHeight: responsive(22, 24, 24, 24, 24),
     },
     bodySmall: {
       fontSize: responsive(12, 14, 14, 14, 14),
       fontWeight: '400',
       color: '#6c757d',
-      lineHeight: 1.5,
+      lineHeight: responsive(18, 21, 21, 21, 21),
     },
     label: {
       fontSize: responsive(12, 14, 14, 14, 14),
@@ -812,45 +815,8 @@ export const commonStyles = {
     width: responsive(90, 100, 100, 110, 110),
   },
 
-  // Collapsible section header (for ClientOfferDetailsScreen)
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: theme.spacing.sm,
-  },
-
-  sectionTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text,
-  },
-
   sectionContent: {
     marginTop: theme.spacing.sm,
-  },
-
-  // Responsive versions
-  responsiveSectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: responsive(8, 10, 10, 10, 10),
-  },
-
-  responsiveSectionTitle: {
-    fontSize: theme.responsiveTypography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text,
-  },
-
-  // Info display with columns (for multi-column layouts)
-  infoColumn: {
-    flex: 1,
-  },
-
-  fullWidth: {
-    flex: 2,
   },
 
   // Detail row (for list items with icons)
@@ -896,88 +862,6 @@ export const commonStyles = {
     fontStyle: 'italic',
   },
 
-// Hint text (for helper text under inputs)
-hintText: {
-  fontSize: theme.typography.fontSize.xs,
-  color: theme.colors.textLight,
-  marginLeft: theme.spacing.sm,
-  marginBottom: theme.spacing.lg,
-},
-
-responsiveHintText: {
-  fontSize: theme.responsiveTypography.fontSize.xs,
-  color: theme.colors.textLight,
-  marginLeft: theme.spacing.sm,
-  marginBottom: responsive(12, 15, 15, 15, 15),
-},
-
-// Form container
-form: {
-  flex: 1,
-},
-
-// Dropdown item (for custom dropdown rendering)
-dropdownItemContainer: {
-  padding: theme.spacing.md,
-  borderBottomWidth: 1,
-  borderBottomColor: theme.colors.borderLight,
-},
-
-dropdownItemText: {
-  fontSize: theme.typography.fontSize.md,
-  color: theme.colors.text,
-},
-// Absolute positioned container (useful for overlays, language selectors, etc.)
-absoluteTopRight: {
-  position: 'absolute',
-  top: theme.spacing.lg,
-  right: theme.spacing.xl,
-  zIndex: 1,
-},
-
-responsiveAbsoluteTopRight: {
-  position: 'absolute',
-  top: responsive(10, 15, 15, 15, 15),
-  right: responsive(15, 20, 20, 20, 20),
-  zIndex: 1,
-},
-// Info row for displaying labeled data
-infoRow: {
-  flexDirection: 'row',
-  marginBottom: theme.spacing.sm,
-  alignItems: 'flex-start',
-},
-
-infoItem: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  width: 100,
-},
-
-infoLabel: {
-  fontSize: theme.typography.fontSize.sm,
-  color: theme.colors.textSecondary,
-  marginLeft: theme.spacing.xs,
-},
-
-infoValue: {
-  fontSize: theme.typography.fontSize.sm,
-  flex: 1,
-  color: theme.colors.text,
-},
-
-// Responsive versions
-responsiveInfoRow: {
-  flexDirection: 'row',
-  marginBottom: responsive(8, 10, 10, 10, 10),
-  alignItems: 'flex-start',
-},
-
-responsiveInfoItem: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  width: responsive(90, 100, 100, 110, 110),
-},
   // Containers
   container: {
     flex: 1,
@@ -1068,22 +952,6 @@ responsiveInfoItem: {
     alignItems: 'center',
     marginBottom: theme.spacing.sm,
   },
-  sectionContent: {
-    marginTop: theme.spacing.sm,
-  },
-
-  // Responsive versions
-  responsiveSectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: responsive(8, 10, 10, 10, 10),
-  },
-   responsiveSectionTitle: {
-    fontSize: theme.responsiveTypography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text,
-  },
   
   label: {
     ...theme.typography.label,
@@ -1093,7 +961,7 @@ responsiveInfoItem: {
   responsiveText: {
     fontSize: responsive(14, 16, 16, 16, 16),
     color: theme.colors.text,
-    lineHeight: 1.5,
+    lineHeight: responsive(22, 24, 24, 24, 24),
   },
   
   // Responsive label
@@ -1115,9 +983,6 @@ responsiveInfoItem: {
     fontSize: theme.typography.fontSize.sm,
     color: theme.colors.textSecondary,
     marginBottom: theme.spacing.sm,
-  },
-  infoColumn: {
-    flex: 1,
   },
   
   // Dropdown (for react-native-element-dropdown)
@@ -1389,4 +1254,4 @@ export const webHoverStyles = Platform.OS === 'web' ? `
 ` : '';
 
 // Export default for easy import
-export default { theme, commonStyles, screenSize, responsive, breakpoints, gradients, travelColors, animation,};
+export default { theme, commonStyles, screenSize, responsive, breakpoints };
