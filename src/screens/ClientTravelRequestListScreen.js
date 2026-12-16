@@ -1,15 +1,24 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert, RefreshControl, Dimensions} from 'react-native';
-import { Text, Button, ButtonGroup, Card, Icon, Badge } from 'react-native-elements';
+import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Dimensions, Platform } from 'react-native';
+import { Text, Button, ButtonGroup, Card, Icon } from 'react-native-elements';
 import { useFocusEffect } from '@react-navigation/native';
 import format from 'date-fns/format';
 import supabase from '../config/supabase';
 import { checkUserRole, signOut, getCurrentUser } from '../utils/auth';
-import { unsubscribeChannels } from '../utils/channelUtils';
-import {earliestDate} from '../utils/dateUtils'; // Import earliestDate function
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive,breakpoints } from '../styles//theme';
+import { earliestDate } from '../utils/dateUtils';
+import { showAlert } from "../components/ShowAlert";
+import { theme, responsive, breakpoints } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { EmptyState, LoadingState } from '../components/ui';
+
+const isRequestActive = (request) => {
+  const today = new Date();
+  const todayBeginning = new Date(today.setHours(0, 0, 0, 0));
+  const startDate = new Date(request.start_date);
+  return request.status === 'active' && startDate >= todayBeginning;
+};
+
+const requestKeyFor = (request) => `${request.id}+${request.offers_number}+${request.status}`;
 
 export default function ClientTravelRequestList({ navigation }) {
   const { t , language} = useTranslation();
@@ -174,44 +183,34 @@ const fetchTravelRequests = async () => {
 };
  
 
-  const isRequestActive = (request) => {
-    const today = new Date();
-    const todayBeginning=new Date(today.setHours(0, 0, 0, 0)); // Set to start of the day
-    const startDate = new Date(request.start_date);
-    return request.status === 'active' && startDate >= todayBeginning;
-  };
-
-  const getCardStyle = (request) => {
-    const requestKey = `${request.id}+${request.offers_number}+${request.status}`;
-    const isHighlighted = highlightedRequests[requestKey];
+  const getCardStyle = useCallback((request) => {
+    const isHighlighted = highlightedRequests[requestKeyFor(request)];
     const isActive = isRequestActive(request);
 
-   return {
-  ...styles.card,
-  borderColor: isHighlighted ? '#FFD700' : isActive ? theme.colors.success : theme.colors.border,
-  borderWidth: isHighlighted ? 2 : 1,
-  backgroundColor: isActive ? theme.colors.backgroundWhite : theme.colors.backgroundGray,
-  opacity: isActive ? 1 : 0.7,
-};
-  };
+    return {
+      ...styles.card,
+      borderColor: isHighlighted ? theme.colors.highlight : isActive ? theme.colors.success : theme.colors.border,
+      borderWidth: isHighlighted ? 2 : 1,
+      backgroundColor: isActive ? theme.colors.backgroundWhite : theme.colors.backgroundGray,
+      opacity: isActive ? 1 : 0.7,
+    };
+  }, [highlightedRequests]);
 
-  const handleRequestPress = (item) => {
+  const handleRequestPress = useCallback((item) => {
     // Remove highlight when request is focused
-    const requestKey = `${item.id}+${item.offers_number}+${item.status}`;
-    if (highlightedRequests[requestKey]) {
-      setHighlightedRequests(prev => {
-        const updated = { ...prev };
-        delete updated[requestKey];
-        return updated;
-      });
-    }
-    
-    // Navigate to details
-    navigation.navigate('ClientTravelRequestDetails', { id: item.id }
-  );
-  };
+    const requestKey = requestKeyFor(item);
+    setHighlightedRequests(prev => {
+      if (!prev[requestKey]) return prev;
+      const updated = { ...prev };
+      delete updated[requestKey];
+      return updated;
+    });
 
-  const handleDeleteRequest = async (requestId) => {
+    // Navigate to details
+    navigation.navigate('ClientTravelRequestDetails', { id: item.id });
+  }, [navigation]);
+
+  const handleDeleteRequest = useCallback(async (requestId) => {
     showAlert(
       t('ClientTravelRequestListScreen', 'deleteRequest'),
       t('ClientTravelRequestListScreen', 'deleteConfirm'),
@@ -251,9 +250,9 @@ const fetchTravelRequests = async () => {
         }
       ]
     );
-  };
+  }, [t]);
 
-  const renderTravelRequest = ({ item }) => {
+  const renderTravelRequest = useCallback(({ item }) => {
     const startDate = new Date(item.start_date);
     const endDate = new Date(item.end_date);
     const requestKey = `${item.id}+${item.offers_number}+${item.status}`;
@@ -328,8 +327,7 @@ const fetchTravelRequests = async () => {
     </TouchableOpacity>
     </View>
   );
-  
-  };
+  }, [getCardStyle, handleRequestPress, handleDeleteRequest, highlightedRequests, t]);
 
   // Add this new function for manual refresh
   const handleRefresh = async () => {
@@ -378,16 +376,19 @@ const fetchTravelRequests = async () => {
       />
       
       {loading ? (
-        <ActivityIndicator size="large" color={theme.colors.primary} style={styles.loader} />
+        <LoadingState />
       ) : filteredRequests.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>{t('ClientTravelRequestListScreen', 'noRequests')}</Text>
-          <Button
-            title={t('ClientTravelRequestListScreen', 'createNewRequest')}
-            onPress={() => navigation.navigate('NewRequest')}
-            containerStyle={styles.newRequestButton}
-          />
-        </View>
+        <EmptyState
+          icon="calendar-outline"
+          title={t('ClientTravelRequestListScreen', 'noRequests')}
+          action={
+            <Button
+              title={t('ClientTravelRequestListScreen', 'createNewRequest')}
+              onPress={() => navigation.navigate('NewRequest')}
+              containerStyle={styles.newRequestButton}
+            />
+          }
+        />
       ) : (
        <FlatList
     data={filteredRequests}
@@ -398,6 +399,10 @@ const fetchTravelRequests = async () => {
     numColumns={numColumns}
     key={numColumns}
     columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : null}
+    initialNumToRender={6}
+    maxToRenderPerBatch={8}
+    windowSize={7}
+    removeClippedSubviews={Platform.OS === 'android'}
     refreshControl={
       <RefreshControl
         refreshing={refreshing}
@@ -480,46 +485,8 @@ const styles = StyleSheet.create({
   chevronIcon: {
     marginLeft: 'auto',
   },
-  loader: {
-    marginTop: 40,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: theme.responsiveTypography.fontSize.md,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.responsiveSpacing.lg,
-  },
   newRequestButton: {
     width: '80%',
-  },
-  floatingButton: {
-    position: 'absolute',
-    bottom: 20,
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-  },
-  floatingButtonStyle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-  },
-  newOffersBadge: {
-    position: 'absolute',
-    top: -10,
-    right: -10,
-  },
-  newOffersBadgeText: {
-    fontSize: theme.typography.fontSize.xs,
-  },
-  deleteButtonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
   },
   deleteButton: {
     padding: theme.spacing.xs,
@@ -537,12 +504,6 @@ const styles = StyleSheet.create({
     color: theme.colors.primary,
     fontSize: theme.responsiveTypography.fontSize.sm,
   },
-  actionButtonsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: theme.spacing.sm,
-  },
   newOffersIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -556,9 +517,6 @@ const styles = StyleSheet.create({
     marginLeft: theme.spacing.xs,
     fontSize: theme.responsiveTypography.fontSize.xs,
     fontWeight: theme.typography.fontWeight.bold,
-  },
-  spacer: {
-    flex: 1,
   },
   columnWrapper: {
   justifyContent: 'flex-start',

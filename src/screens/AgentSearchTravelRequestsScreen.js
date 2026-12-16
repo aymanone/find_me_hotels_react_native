@@ -1,5 +1,5 @@
-import React, { useState, useEffect,useRef  } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, Platform , Dimensions, ScrollView } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, Platform, Dimensions } from 'react-native';
 import { Button , Icon} from 'react-native-elements';
 import { Dropdown } from 'react-native-element-dropdown';
 import { checkUserRole, getCurrentUser } from '../utils/auth';
@@ -20,14 +20,21 @@ const getNumColumns = () => {
   } else {
     return 3; // Desktop: 3 columns (> 1024px)
   }
- 
-  
 };
+
+const getDuration = (r) =>
+  Math.ceil((new Date(r.end_date) - new Date(r.start_date)) / (1000 * 60 * 60 * 24)) || 0;
 const AgentSearchTravelRequestsScreen = () => {
   const navigation = useNavigation();
   const { t, language } = useTranslation();
-   const isArabic = /[\u0600-\u06FF]/.test(t('AgentSearchTravelRequestsScreen', 'destination'));
-  const rtlText = isArabic ? { textAlign: 'right', writingDirection: 'rtl' } : null;
+  const isArabic = useMemo(
+    () => /[\u0600-\u06FF]/.test(t('AgentSearchTravelRequestsScreen', 'destination')),
+    [t]
+  );
+  const rtlText = useMemo(
+    () => (isArabic ? { textAlign: 'right', writingDirection: 'rtl' } : null),
+    [isArabic]
+  );
   const [agent, setAgent] = useState(null);
   const [countries, setCountries] = useState([]);
   const [selectedCountry, setSelectedCountry] = useState(null);
@@ -335,8 +342,6 @@ const AgentSearchTravelRequestsScreen = () => {
       showAlert(t('AgentSearchTravelRequestsScreen', 'error'), t('AgentSearchTravelRequestsScreen', 'failedToFetchRequestDetails'));
     }
   };
-    const getDuration = (r) =>
-    Math.ceil((new Date(r.end_date) - new Date(r.start_date)) / (1000 * 60 * 60 * 24)) || 0;
   const sortRequests = (requests) => {
     const sortedRequests = [...requests];
 
@@ -390,11 +395,11 @@ const AgentSearchTravelRequestsScreen = () => {
     }
   };
 
-  const navigateToRequestDetails = (requestId) => {
+  const navigateToRequestDetails = useCallback((requestId) => {
     navigation.navigate('AgentTravelRequestDetails', { requestId: requestId });
-  };
+  }, [navigation]);
 
-  const renderTravelRequest = ({ item }) => {
+  const renderTravelRequest = useCallback(({ item }) => {
     const hasMaxOffers = item.offers_number >= MAXIMUM_OFFERS;
      const nights = getDuration(item);
     return (
@@ -481,7 +486,7 @@ const AgentSearchTravelRequestsScreen = () => {
         </View>
       </TouchableOpacity>
     );
-  };
+  }, [t, rtlText, navigateToRequestDetails]);
    const searchAndSortHeader=(
     <>
      <View style={styles.searchController}>
@@ -575,75 +580,43 @@ const AgentSearchTravelRequestsScreen = () => {
     );
 return (
   <>
-   {Platform.OS === 'web' ? (
-        // WEB VERSION
-        <ScrollView ref={topScreenRef} style={styles.container} contentContainerStyle={styles.scrollContent}>
-          {searchAndSortHeader}
-          
-          <View style={styles.gridContainer}>
-            {requestsWithDetails.map((item) => (
-              <View 
-                key={item.id.toString()} 
-                style={[
-                  styles.cardWrapper,
-                  { width: numColumns === 1 ? '100%' : numColumns === 2 ? '50%' : '33.33%' }
-                ]}
-              >
-                {renderTravelRequest({ item })}
-              </View>
-            ))}
-          </View>
+    <FlatList
+      ref={topScreenRef}
+      key={numColumns}
+      numColumns={numColumns}
+      data={requestsWithDetails}
+      renderItem={renderTravelRequest}
+      keyExtractor={item => item.id.toString()}
+      contentContainerStyle={styles.requestsList}
+      columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : null}
+      ListHeaderComponent={searchAndSortHeader}
+      ListEmptyComponent={
+        <Text style={styles.emptyText}>
+          {t('AgentSearchTravelRequestsScreen', 'noRequestsFound')}
+        </Text>
+      }
+      style={styles.container}
+      removeClippedSubviews={Platform.OS === 'android'}
+      initialNumToRender={6}
+      maxToRenderPerBatch={8}
+      windowSize={7}
+    />
 
-          {requestsWithDetails.length === 0 && (
-            <Text style={styles.emptyText}>
-              {t('AgentSearchTravelRequestsScreen', 'noRequestsFound')}
-            </Text>
-          )}
-        </ScrollView>
-      ) : (
-        // MOBILE VERSION
-        <FlatList
-          ref={topScreenRef}
-          key={numColumns}
-          numColumns={numColumns}
-          data={requestsWithDetails}
-          renderItem={renderTravelRequest}
-          keyExtractor={item => item.id.toString()}
-          contentContainerStyle={styles.requestsList}
-          columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : null}
-          //ListHeaderComponent={() => searchAndSortHeader}
-          ListHeaderComponent={searchAndSortHeader}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>
-              {t('AgentSearchTravelRequestsScreen', 'noRequestsFound')}
-            </Text>
-          }
-          style={styles.container}
+    {requestsWithDetails.length > 0 && (
+      <TouchableOpacity
+        style={styles.scrollToTopButton}
+        onPress={() => {
+          topScreenRef.current?.scrollToOffset({ offset: 0, animated: true });
+        }}
+      >
+        <Icon
+          name="arrow-up"
+          type="ionicon"
+          size={theme.responsiveComponents.icon.medium}
+          color={theme.colors.textWhite}
         />
-      )}
-
-      {requestsWithDetails.length > 0 && (
-        <TouchableOpacity
-          style={styles.scrollToTopButton}
-          onPress={() => {
-            
-              if (Platform.OS === 'web') {
-              topScreenRef.current?.scrollTo({ y: 0, animated: true });
-            } else {
-              topScreenRef.current?.scrollToOffset({ offset: 0, animated: true });
-            }
-             
-          }}
-        >
-          <Icon 
-            name="arrow-up" 
-            type="font-awesome-5"
-            solid
-            size={theme.responsiveComponents.icon.medium} 
-            color={theme.colors.textWhite} 
-          />
-        </TouchableOpacity>
-      )}
+      </TouchableOpacity>
+    )}
   </>
 );
   
@@ -811,16 +784,6 @@ scrollToTopButton: {
   alignItems: 'center',
   zIndex: 999,
   ...theme.shadows.lg,
-},
-gridContainer: {
-  flexDirection: 'row',
-  flexWrap: 'wrap',
-  justifyContent: 'flex-start',
-  paddingHorizontal: theme.spacing.sm,
-},
-cardWrapper: {
-  
-  paddingHorizontal: theme.spacing.sm,
 },
 });
 
