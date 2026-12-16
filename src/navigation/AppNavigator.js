@@ -40,14 +40,7 @@ import LanguageSettingsScreen from '../screens/LanguageSettingsScreen';
 import TravelRequestRedirectScreen from '../screens/TravelRequestRedirectScreen';
 import OfferRedirectScreen from '../screens/OfferRedirectScreen';
 import { signOut } from '../utils/auth';
-import { 
-  setupClientChannels, 
-  setupAgentChannels, 
-  setupCompanyChannels, 
-  setupAdminChannels 
-} from '../utils/channelUtils';
 import supabase from '../config/supabase';
-import { Linking } from 'react-native';
 import { theme, responsive } from '../styles/theme';
 import UpdatedRequestsBadge from '../components/UpdatedRequestsBadge';
 import ClientNewOffersBadge from '../components/ClientNewOffersBadge';

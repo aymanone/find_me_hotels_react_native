@@ -1,24 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  ScrollView, 
-  ActivityIndicator, 
-  TouchableOpacity, 
-  Linking,
-  Platform,
-  
-} from 'react-native';
-import { 
-  Text, 
-  Card, 
-  Icon 
-} from 'react-native-elements';
+import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking, Platform } from 'react-native';
+import { Text, Card, Icon } from 'react-native-elements';
 import supabase from '../config/supabase';
-import {MESSAGING_APPS} from '../config/CONSTANTS';
+import { MESSAGING_APPS } from '../config/CONSTANTS';
 import { checkUserRole } from '../utils/auth';
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, responsive, screenSize } from '../styles/theme';
+import { showAlert } from "../components/ShowAlert";
+import { theme, commonStyles } from '../styles/theme';
 import { useTranslation } from '../config/localization';
 
 const ClientOfferDetailsScreen = ({ route, navigation }) => {

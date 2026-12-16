@@ -1,30 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  ScrollView, 
-  ActivityIndicator, 
-  TouchableOpacity, 
-  KeyboardAvoidingView,
-  Platform,
-  Share,
-} from 'react-native';
-import { 
-  Text, 
-  Button, 
-  Icon, 
-  Card, 
-  Input 
-} from 'react-native-elements';
+import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, KeyboardAvoidingView, Platform, Share } from 'react-native';
+import { Text, Button, Icon, Card, Input } from 'react-native-elements';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
-import {MAXIMUM_OFFERS, MAXIMUM_HOTELS} from '../config/CONSTANTS';
-import {outDatedReq} from '../utils/dateUtils';
+import { MAXIMUM_OFFERS, MAXIMUM_HOTELS } from '../config/CONSTANTS';
+
 import { checkUserRole } from '../utils/auth';
-import { getCurrentUser,signOut } from '../utils/auth';
-import {inDateReq} from '../utils/dateUtils';
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive } from '../styles/theme';
+import { getCurrentUser, signOut } from '../utils/auth';
+import { inDateReq } from '../utils/dateUtils';
+import { showAlert } from "../components/ShowAlert";
+import { theme, commonStyles, screenSize } from '../styles/theme';
 import { useTranslation } from '../config/localization';
 
 const AgentTravelRequestDetailsScreen = ({ route, navigation }) => {

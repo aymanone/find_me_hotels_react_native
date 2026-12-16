@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet,} from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Button, Input, Text } from 'react-native-elements';
 import supabase from '../config/supabase';
 import { validPasswordSignup } from '../utils/validation';
 import { useAuth } from '../contexts/AuthContext';
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, responsive, screenSize } from '../styles/theme';
+import { showAlert } from "../components/ShowAlert";
+import { theme, responsive } from '../styles/theme';
 import { useTranslation } from '../config/localization';
 import LanguageSelector from '../components/LanguageSelector';
 

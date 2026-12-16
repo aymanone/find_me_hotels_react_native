@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { getCurrentUser, getUserRole } from '../utils/auth';
 import storage from '../utils/storage';
-import { theme, commonStyles, responsive, screenSize } from '../styles/theme';
+import { theme } from '../styles/theme';
 export default function TravelRequestRedirect({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const { id } = route.params?? {};

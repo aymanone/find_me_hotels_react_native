@@ -1,31 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  ScrollView, 
-  ActivityIndicator, 
-  KeyboardAvoidingView,
-  Platform
-} from 'react-native';
-import { 
-  Text, 
-  Card, 
-  Button, 
-  Divider, 
-  Icon, 
-  Input,
-  Overlay
-} from 'react-native-elements';
+import { View, StyleSheet, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { Text, Card, Button, Divider, Icon, Input, Overlay } from 'react-native-elements';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
-import {MESSAGING_APPS} from '../config/CONSTANTS';
+import { MESSAGING_APPS } from '../config/CONSTANTS';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
-import { validPhoneNumber, validPasswordSignup
-
- } from '../utils/validation';
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive } from '../styles//theme';
-import {useTranslation} from "../config/localization";
+import { validPhoneNumber, validPasswordSignup } from '../utils/validation';
+import { showAlert } from "../components/ShowAlert";
+import { theme } from '../styles//theme';
+import { useTranslation } from "../config/localization";
 export default function AgentAgentProfileScreen({ navigation }) {
   const { t,language } = useTranslation();
   const [loading, setLoading] = useState(true);

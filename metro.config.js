@@ -3,6 +3,13 @@ const path = require('path');
 
 const config = getDefaultConfig(__dirname);
 
+// Production bundles don't need debug logging; drop it during minification.
+config.transformer.minifierConfig = {
+  compress: {
+    pure_funcs: ['console.log', 'console.info', 'console.debug', 'console.trace'],
+  },
+};
+
 const fallbackIcon = path.resolve(__dirname, 'shims/fallbackIcon.js');
 // Keep Ionicons, MaterialIcons, FontAwesome (v4) and FontAwesome5. Stub the rest.
 const UNUSED =

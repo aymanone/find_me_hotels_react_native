@@ -1,28 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  ScrollView, 
-  ActivityIndicator, 
-  KeyboardAvoidingView,
-  Platform,
-  TouchableOpacity
-} from 'react-native';
-import { 
-  Text, 
-  Input, 
-  Button, 
-  Icon, 
-  Card, 
-  Divider 
-} from 'react-native-elements';
+import { View, StyleSheet, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { Text, Input, Button, Icon, Card, Divider } from 'react-native-elements';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { validPasswordSignup } from '../utils/validation';
 import { showAlert } from "../components/ShowAlert";
-import { theme, commonStyles, responsive, screenSize } from '../styles/theme';
-import {  useTranslation } from '../config/localization';
+import { theme, screenSize } from '../styles/theme';
+import { useTranslation } from '../config/localization';
 
 export default function ClientClientProfileScreen({ navigation }) {
   const { t,language } = useTranslation();

@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser } from '../utils/auth';
 import { validEmail, validPhoneNumber, validURL } from '../utils/validation';
 import { useNavigation } from '@react-navigation/native';
 import { ActivityIndicator } from 'react-native';
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive } from '../styles//theme';
+import { showAlert } from "../components/ShowAlert";
+import { theme } from '../styles//theme';
 import { useTranslation } from '../config/localization';
 const AdminCreateCompanyFormScreen = () => {
   const navigation = useNavigation();

@@ -1,20 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  ScrollView, 
-  ActivityIndicator, 
-  KeyboardAvoidingView,
-  Platform,
-  TouchableOpacity
-} from 'react-native';
+import { View, StyleSheet, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
 import { Text, Button, Input, Icon } from 'react-native-elements';
 import supabase from '../config/supabase';
-import { checkUserRole , getCurrentUser,signOut} from '../utils/auth';
+import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { validPasswordSignup } from '../utils/validation';
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive } from '../styles//theme';
-import { useTranslation} from '../config/localization';
+import { showAlert } from "../components/ShowAlert";
+import { theme } from '../styles//theme';
+import { useTranslation } from '../config/localization';
 
 export default function AdminAdminProfileScreen({ navigation }) {
   const { t,language } = useTranslation();

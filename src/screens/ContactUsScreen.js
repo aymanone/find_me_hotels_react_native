@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Linking,ScrollView} from 'react-native';
+import { View, StyleSheet, Linking, ScrollView } from 'react-native';
 import { Button, Input, Text } from 'react-native-elements';
 import { showAlert } from "../components/ShowAlert";
 import { useTranslation } from '../config/localization';
 import LanguageSelector from '../components/LanguageSelector';
-import { theme, commonStyles, responsive, screenSize } from '../styles/theme';
+import { theme } from '../styles/theme';
 import { validEmail } from '../utils/validation';
 import supabase from '../config/supabase';
 export default function ContactUsScreen({ navigation }) {

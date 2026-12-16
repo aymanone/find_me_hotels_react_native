@@ -1,27 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  ScrollView, 
-  ActivityIndicator, 
-  TouchableOpacity,
-  Linking
-} from 'react-native';
-import { 
-  Text, 
-  Card, 
-  Button, 
-  Icon, 
-  Divider,
-  Input,
-  Overlay
-} from 'react-native-elements';
+import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking } from 'react-native';
+import { Text, Card, Button, Icon, Divider, Input, Overlay } from 'react-native-elements';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { validPasswordSignup } from '../utils/validation';
 import { showAlert } from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive } from '../styles//theme';
-import {  useTranslation} from '../config/localization';
+import { theme } from '../styles//theme';
+import { useTranslation } from '../config/localization';
 
 const CompanyCompanyProfileScreen = ({ navigation }) => {
   const { t,language } = useTranslation();

@@ -1,26 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  ActivityIndicator,
-  TouchableOpacity
-} from 'react-native';
-import {
-  Text,
-  Card,
-  Divider,
-  Button,
-  Icon,
-  Input,
-  Switch
-} from 'react-native-elements';
+import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { Text, Card, Divider, Button, Icon, Input, Switch } from 'react-native-elements';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { validEmail } from '../utils/validation';
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive } from '../styles//theme';
+import { showAlert } from "../components/ShowAlert";
+import { theme, responsive } from '../styles//theme';
 import { useTranslation } from '../config/localization';
 
 const CompanyAgentProfileScreen = ({ route, navigation }) => {

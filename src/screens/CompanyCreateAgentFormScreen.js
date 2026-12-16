@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity,  } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { ActivityIndicator } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
-import { checkUserRole,getCurrentUser ,signOut} from '../utils/auth';
+import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { validEmail } from '../utils/validation';
-import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive } from '../styles//theme';
-import { useTranslation} from '../config/localization';
+import { showAlert } from "../components/ShowAlert";
+import { theme } from '../styles//theme';
+import { useTranslation } from '../config/localization';
 const CompanyCreateAgentFormScreen = ({ navigation }) => {
   const { t,language } = useTranslation();
   const [loading, setLoading] = useState(false);

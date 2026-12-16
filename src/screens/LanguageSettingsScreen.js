@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import LanguageSelector from '../components/LanguageSelector';
-import { theme, commonStyles, responsive, screenSize } from '../styles/theme';
-import { useTranslation} from '../config/localization';
+import { theme } from '../styles/theme';
+import { useTranslation } from '../config/localization';
 
 const LanguageSettingsScreen = () => {
    const { t,language } = useTranslation();
