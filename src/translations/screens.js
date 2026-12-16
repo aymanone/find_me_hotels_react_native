@@ -1086,40 +1086,6 @@ invalidPhone: 'يرجى إدخال رقم هاتف صحيح',
   }
 }
   ,
-  AgentAgentProfileScreen: {
-    en: {
-      title: 'Agent Profile',
-      editProfile: 'Edit Profile',
-      save: 'Save',
-      cancel: 'Cancel',
-      firstName: 'First Name',
-      lastName: 'Last Name',
-      email: 'Email',
-      phone: 'Phone',
-      messagingApp: 'Messaging App',
-      company: 'Company',
-      updateSuccess: 'Profile updated successfully',
-      updateError: 'Failed to update profile. Please try again.',
-      validationError: 'Please fill in all required fields.',
-      userNotFound: 'User not found. Please log in again.',
-    },
-    ar: {
-      title: 'ملف الوكيل',
-      editProfile: 'تعديل الملف الشخصي',
-      save: 'حفظ',
-      cancel: 'إلغاء',
-      firstName: 'الاسم الأول',
-      lastName: 'اسم العائلة',
-      email: 'البريد الإلكتروني',
-      phone: 'الهاتف',
-      messagingApp: 'تطبيق المراسلة',
-      company: 'الشركة',
-      updateSuccess: 'تم تحديث الملف الشخصي بنجاح',
-      updateError: 'فشل في تحديث الملف الشخصي. يرجى المحاولة مرة أخرى.',
-      validationError: 'يرجى ملء جميع الحقول المطلوبة.',
-      userNotFound: 'لم يتم العثور على المستخدم. يرجى تسجيل الدخول مرة أخرى.',
-    }
-  },
  CompanyAgentProfileScreen: {
   en: {
     // Alert Messages

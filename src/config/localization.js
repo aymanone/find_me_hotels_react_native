@@ -1,58 +1,58 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ScreenTranslations } from '../translations/screens';
 
 // Language Context
 const LanguageContext = createContext();
-
-// REMOVED: Global language state that was causing the issues
-// let globalLanguage = 'ar'; // This line has been deleted
 
 // Language Provider
 export const LanguageProvider = ({ children }) => {
   const [language, setLanguage] = useState('en');
 
   useEffect(() => {
+    const loadLanguage = async () => {
+      try {
+        const savedLanguage = await AsyncStorage.getItem('selectedLanguage');
+        if (savedLanguage) {
+          setLanguage(savedLanguage);
+        }
+      } catch (error) {
+        console.error('Error loading language:', error);
+      }
+    };
+
     loadLanguage();
   }, []);
 
-  const loadLanguage = async () => {
-    try {
-      const savedLanguage = await AsyncStorage.getItem('selectedLanguage');
-      if (savedLanguage) {
-        setLanguage(savedLanguage);
-        // REMOVED: globalLanguage = savedLanguage;
-      }
-    } catch (error) {
-      console.error('Error loading language:', error);
-    }
-  };
-
-  const changeLanguage = async (newLanguage) => {
+  const changeLanguage = useCallback(async (newLanguage) => {
     try {
       await AsyncStorage.setItem('selectedLanguage', newLanguage);
       setLanguage(newLanguage);
-      // REMOVED: globalLanguage = newLanguage;
     } catch (error) {
       console.error('Error saving language:', error);
     }
-  };
+  }, []);
 
-  // NEW: Translation function that uses React state instead of global variable
-  const t = (screenName, key, params = {}) => {
-    const { ScreenTranslations } = require('../translations/screens');
+  // Translation function resolved from the static translations map.
+  // Memoized so consumers don't receive a new function on every render.
+  const t = useCallback((screenName, key, params = {}) => {
     const screenTranslations = ScreenTranslations[screenName];
     let text = screenTranslations?.[language]?.[key] || screenTranslations?.en?.[key] || key;
-    
-    // Add interpolation support using updated formatMixedContent
+
     if (params && Object.keys(params).length > 0) {
       text = formatMixedContent(text, params, language);
     }
-    
+
     return text;
-  };
+  }, [language]);
+
+  const value = useMemo(
+    () => ({ language, changeLanguage, t }),
+    [language, changeLanguage, t]
+  );
 
   return (
-    <LanguageContext.Provider value={{ language, changeLanguage, t }}>
+    <LanguageContext.Provider value={value}>
       {children}
     </LanguageContext.Provider>
   );
@@ -67,7 +67,7 @@ export const useLanguage = () => {
   return context;
 };
 
-// UPDATED: Hook-safe translation function that now uses context t
+// Hook-safe translation function that uses context t
 export const useTranslation = () => {
   const context = useContext(LanguageContext);
   if (!context) {
@@ -76,37 +76,26 @@ export const useTranslation = () => {
   return { t: context.t, language: context.language };
 };
 
-// KEPT: Pure function for backward compatibility (use sparingly)
+// Pure function for backward compatibility (use sparingly)
 export const translate = (screenName, key, languageOverride = null) => {
   // This should only be used outside React components
   console.warn('Using translate() outside React component. Consider using useTranslation() instead.');
-  
-  const currentLanguage = languageOverride || 'en'; // Use your app's default language
-  const { ScreenTranslations } = require('../translations/screens');
+
+  const currentLanguage = languageOverride || 'en';
   const screenTranslations = ScreenTranslations[screenName];
   return screenTranslations?.[currentLanguage]?.[key] || screenTranslations?.en?.[key] || key;
 };
 
-// UPDATED: Helper function now accepts language parameter
+// Helper function that accepts a language parameter for RTL-aware interpolation
 export const formatMixedContent = (template, data, currentLanguage) => {
-  // For Arabic, we need to handle RTL text with English content
-  if (currentLanguage === 'ar') {
-    // Replace placeholders with actual data while preserving English content
-    return template.replace(/\{(\w+)\}/g, (match, key) => {
-      return data[key] ?? match;
-    });
-  }
-  
-  // For English, just replace placeholders
   return template.replace(/\{(\w+)\}/g, (match, key) => {
     return data[key] ?? match;
   });
 };
 
-// UPDATED: Helper function for dropdown options now uses passed language
+// Helper function for dropdown options
 export const getDropdownOptions = (optionsKey, currentLanguage = 'en') => {
-  const { ScreenTranslations } = require('../translations/screens');
   const dropdownOptions = ScreenTranslations.DropdownOptions;
-  
+
   return dropdownOptions?.[currentLanguage]?.[optionsKey] || dropdownOptions?.en?.[optionsKey] || optionsKey;
 };
