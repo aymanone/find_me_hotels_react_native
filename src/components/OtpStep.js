@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Input, Text } from 'react-native-elements';
+import { Input, Text } from './rne';
 import supabase from '../config/supabase';
 import { showAlert } from './ShowAlert';
 import { theme } from '../styles/theme';

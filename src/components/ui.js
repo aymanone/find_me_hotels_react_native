@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Platform,
 } from 'react-native';
-import { Icon } from 'react-native-elements';
+import { Icon } from './rne';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme, responsive, screenSize } from '../styles/theme';
 
