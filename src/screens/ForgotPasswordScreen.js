@@ -1,6 +1,6 @@
 import React, { useEffect,useState } from 'react';
 import { View, StyleSheet, Platform, TouchableOpacity } from 'react-native';
-import { Button, Input, Text } from 'react-native-elements';
+import { Button, Input, Text } from '../components/rne';
 import supabase from '../config/supabase';
 import Constants from 'expo-constants';
 import { validEmail, validPhoneNumber } from '../utils/validation';

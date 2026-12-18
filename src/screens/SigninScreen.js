@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Image,KeyboardAvoidingView,Platform } from 'react-native';
-import { Button, Input, Text, Icon } from 'react-native-elements';
+import { Button, Input, Text, Icon } from '../components/rne';
 import supabase from '../config/supabase';
 import { notAllowedAuthenticatedUser } from '../utils/auth';
 import { showAlert } from "../components/ShowAlert";

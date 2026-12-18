@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Button, Input, Text } from 'react-native-elements';
+import { Button, Input, Text } from '../components/rne';
 import supabase from '../config/supabase';
 import { validPasswordSignup } from '../utils/validation';
 import { useAuth } from '../contexts/AuthContext';

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Linking, ScrollView } from 'react-native';
-import { Button, Input, Text } from 'react-native-elements';
+import { Button, Input, Text } from '../components/rne';
 import { showAlert } from "../components/ShowAlert";
 import { useTranslation } from '../config/localization';
 import LanguageSelector from '../components/LanguageSelector';

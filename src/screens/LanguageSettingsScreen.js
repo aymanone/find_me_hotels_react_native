@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Icon, Text } from 'react-native-elements';
+import { Icon, Text } from '../components/rne';
 import LanguageSelector from '../components/LanguageSelector';
 import { ScreenContainer, Card } from '../components/ui';
 import { theme } from '../styles/theme';

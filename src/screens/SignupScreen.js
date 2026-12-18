@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, 
   KeyboardAvoidingView, Platform} from 'react-native';
-import { Button, Input, Text,  CheckBox,Icon } from 'react-native-elements';
+import { Button, Input, Text,  CheckBox,Icon } from '../components/rne';
 import { Dropdown } from 'react-native-element-dropdown';
 import {signOut,notAllowedAuthenticatedUser} from '../utils/auth';
 import { validEmail, validPasswordSignup, validPhoneNumber } from '../utils/validation';
