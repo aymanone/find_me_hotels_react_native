@@ -1,5 +1,5 @@
 // Internal RNE 3.4.3-compatible primitives.
-// Mirrors the structure and default styling of react-native-elements@3.4.3
+// Mirrors the structure and default styling of RNE 3.4.3
 // using only React Native core + react-native-vector-icons (no theme layer).
 // Explicit style props always win over defaults.
 

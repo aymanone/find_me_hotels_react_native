@@ -1,7 +1,7 @@
 import { TextInput, View, StyleSheet, ScrollView, Platform, KeyboardAvoidingView, TouchableOpacity ,Image,Linking} from 'react-native';
 import React, { useState, useEffect, useRef } from 'react';
 import supabase from '../config/supabase';
-import { Button, Text, Icon } from 'react-native-elements';
+import { Button, Text, Icon } from '../components/rne';
 import { Dropdown } from 'react-native-element-dropdown';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import format from 'date-fns/format';

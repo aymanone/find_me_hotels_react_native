@@ -1012,7 +1012,7 @@ export const commonStyles = {
     color: theme.colors.text,
   },
   
-  // Input (for react-native-elements Input)
+  // Input (for internal form primitives)
   inputContainer: {
     marginBottom: theme.spacing.lg,
   },
@@ -1146,7 +1146,7 @@ export const commonStyles = {
     color: theme.colors.text,
   },
   
-  // Checkbox (for react-native-elements)
+  // Checkbox (for internal form primitives)
   checkbox: {
     margin: theme.spacing.xs,
     backgroundColor: 'transparent',

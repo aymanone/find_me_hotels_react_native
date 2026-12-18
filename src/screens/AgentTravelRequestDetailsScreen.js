@@ -1033,7 +1033,7 @@ if (validationError) {
 // Base look for every text field, built on the theme's outlined input style
 const fieldBoxBase = {
   ...commonStyles.inputContainerStyle,
-  // react-native-elements sets a bottom border color of its own; match it so all 4 sides agree
+  // The internal Input adds a bottom border color; match it so all 4 sides agree
   borderBottomColor: theme.colors.border,
   minHeight: theme.responsiveComponents.input.height,
 };
