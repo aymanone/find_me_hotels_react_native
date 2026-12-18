@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, Share } from 'react-native';
-import { Text, Button, Icon, Card, Input } from 'react-native-elements';
+import { Text, Button, Icon, Card, Input } from '../components/rne';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
 import { MAXIMUM_OFFERS, MAXIMUM_HOTELS } from '../config/CONSTANTS';

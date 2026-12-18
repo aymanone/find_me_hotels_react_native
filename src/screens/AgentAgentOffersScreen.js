@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
-import { Text, Card, Divider, Icon } from 'react-native-elements';
+import { Text, Card, Divider, Icon } from '../components/rne';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';

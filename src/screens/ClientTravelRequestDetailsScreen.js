@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, Share, Platform, Dimensions } from 'react-native';
-import { Text, Card, Button, Divider, Icon } from 'react-native-elements';
+import { Text, Card, Button, Divider, Icon } from '../components/rne';
 import format from 'date-fns/format';
 import supabase from '../config/supabase';
 import {inDateReq} from '../utils/dateUtils';

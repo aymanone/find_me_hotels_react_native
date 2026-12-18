@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, FlatList, useWindowDimensions } from 'react-native';
-import { Text, Card, Button, Icon, Badge } from 'react-native-elements';
+import { Text, Card, Button, Icon, Badge } from '../components/rne';
 import { useFocusEffect } from '@react-navigation/native';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';

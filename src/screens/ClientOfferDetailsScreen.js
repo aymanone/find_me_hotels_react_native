@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, Linking, Platform } from 'react-native';
-import { Text, Card, Icon } from 'react-native-elements';
+import { Text, Card, Icon } from '../components/rne';
 import supabase from '../config/supabase';
 import { MESSAGING_APPS } from '../config/CONSTANTS';
 import { checkUserRole } from '../utils/auth';

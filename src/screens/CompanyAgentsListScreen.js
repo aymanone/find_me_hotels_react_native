@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, FlatList, useWindowDimensions } from 'react-native';
-import { Text, Button, Card, SearchBar, Icon } from 'react-native-elements';
+import { Text, Button, Card, SearchBar, Icon } from '../components/rne';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser } from '../utils/auth';
 import { showAlert } from "../components/ShowAlert";

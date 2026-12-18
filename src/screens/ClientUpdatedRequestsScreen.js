@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
-import { Card, Button, Icon } from 'react-native-elements';
+import { Card, Button, Icon } from '../components/rne';
 import { checkUserRole, getCurrentUser } from '../utils/auth';
 import supabase from '../config/supabase';
 import format from 'date-fns/format';

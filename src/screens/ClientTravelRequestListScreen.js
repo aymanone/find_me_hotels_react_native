@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Dimensions, Platform } from 'react-native';
-import { Text, Button, ButtonGroup, Card, Icon } from 'react-native-elements';
+import { Text, Button, ButtonGroup, Card, Icon } from '../components/rne';
 import { useFocusEffect } from '@react-navigation/native';
 import format from 'date-fns/format';
 import supabase from '../config/supabase';
