@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Text, Card, Divider, Icon, Input, Switch } from 'react-native-elements';
+import { Text, Card, Divider, Icon, Input, Switch } from '../components/rne';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';

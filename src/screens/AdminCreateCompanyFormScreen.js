@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, StyleSheet, Platform } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
-import { Icon } from 'react-native-elements';
+import { Icon } from '../components/rne';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser } from '../utils/auth';
 import { validEmail, validPhoneNumber, validURL } from '../utils/validation';

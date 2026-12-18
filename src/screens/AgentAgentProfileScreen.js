@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
-import { Text, Card, Button, Divider, Icon, Input, Overlay } from 'react-native-elements';
+import { Text, Card, Button, Divider, Icon, Input, Overlay } from '../components/rne';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
 import { MESSAGING_APPS } from '../config/CONSTANTS';
