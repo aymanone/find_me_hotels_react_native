@@ -181,6 +181,7 @@ useEffect(() => {
       <View style={styles.languageSelectorContainer}>
         <LanguageSelector />
       </View>
+      <View style={styles.card}>
       <Text  style={styles.title}>{t('ForgotPasswordScreen', 'title')}</Text>
       <Text style={styles.subtitle}>
         {contact_method === 'phone'
@@ -189,13 +190,18 @@ useEffect(() => {
       </Text>
 
       <View style={styles.contactToggleRow}>
-        <TouchableOpacity onPress={() => setContactMethod('email')}>
+        <TouchableOpacity
+          style={[styles.contactPill, contact_method === 'email' && styles.contactPillActive]}
+          onPress={() => setContactMethod('email')}
+        >
           <Text style={[styles.contactToggleText, contact_method === 'email' && styles.contactToggleTextActive]}>
             {t('ForgotPasswordScreen', 'email')}
           </Text>
         </TouchableOpacity>
-        <Text style={styles.contactToggleSeparator}>{'\u2022'}</Text>
-        <TouchableOpacity onPress={() => setContactMethod('phone')}>
+        <TouchableOpacity
+          style={[styles.contactPill, contact_method === 'phone' && styles.contactPillActive]}
+          onPress={() => setContactMethod('phone')}
+        >
           <Text style={[styles.contactToggleText, contact_method === 'phone' && styles.contactToggleTextActive]}>
             {t('ForgotPasswordScreen', 'phone')}
           </Text>
@@ -216,6 +222,9 @@ useEffect(() => {
             size: theme.responsiveComponents.icon.medium,
             color: theme.colors.textSecondary
           }}
+          placeholderTextColor={theme.colors.textLight}
+          inputContainerStyle={styles.inputContainerStyle}
+          inputStyle={styles.inputText}
         />
         <Text style={styles.phoneHint}>{t('ForgotPasswordScreen', 'phoneHint')}</Text>
         </>
@@ -232,6 +241,9 @@ useEffect(() => {
              size: theme.responsiveComponents.icon.medium,
              color: theme.colors.textSecondary
   }}
+          placeholderTextColor={theme.colors.textLight}
+          inputContainerStyle={styles.inputContainerStyle}
+          inputStyle={styles.inputText}
         />
       )}
       
@@ -246,7 +258,9 @@ useEffect(() => {
         title={t('ForgotPasswordScreen', 'backToLogin')}
         type="clear"
         onPress={() => navigation.navigate('Signin')}
+        titleStyle={{ color: theme.colors.primary }}
       />
+      </View>
     </View>
   );
 }
@@ -257,6 +271,18 @@ const styles = StyleSheet.create({
     padding: theme.spacing.xl,
     backgroundColor: theme.colors.background,
     justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  card: {
+    width: '100%',
+    maxWidth: 520,
+    backgroundColor: theme.colors.backgroundWhite,
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    padding: theme.spacing.xl,
+    ...theme.shadows.md,
   },
   
   languageSelectorContainer: {
@@ -283,15 +309,29 @@ const styles = StyleSheet.create({
 
   contactToggleRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    alignSelf: 'center',
     alignItems: 'center',
-    marginBottom: theme.spacing.md,
+    backgroundColor: theme.colors.backgroundGray,
+    borderRadius: 999,
+    padding: 4,
+    marginBottom: theme.spacing.lg,
+  },
+
+  contactPill: {
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.lg,
+    borderRadius: 999,
+  },
+
+  contactPillActive: {
+    backgroundColor: theme.colors.backgroundWhite,
+    ...theme.shadows.sm,
   },
 
   contactToggleText: {
     fontSize: theme.responsiveTypography.fontSize.sm,
-    color: theme.colors.textLight,
-    fontWeight: '500',
+    color: theme.colors.textSecondary,
+    fontWeight: '600',
   },
 
   contactToggleTextActive: {
@@ -306,15 +346,27 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
   },
 
-  contactToggleSeparator: {
-    marginHorizontal: theme.spacing.sm,
-    color: theme.colors.borderDark,
+  inputContainerStyle: {
+    borderBottomWidth: 0,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: theme.spacing.md,
+    height: theme.responsiveComponents.input.height,
   },
-  
+
+  inputText: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+  },
+
   button: {
     marginTop: theme.spacing.sm,
-    marginBottom: theme.spacing.xl,
+    marginBottom: theme.spacing.md,
     backgroundColor: theme.colors.primary,
     borderRadius: theme.borderRadius.md,
+    height: theme.responsiveComponents.button.height,
+    ...theme.shadows.md,
   },
 });

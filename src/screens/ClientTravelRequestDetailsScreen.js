@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Share, Platform , Dimensions} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Share, Platform, Dimensions } from 'react-native';
 import { Text, Card, Button, Divider, Icon } from 'react-native-elements';
 import format from 'date-fns/format';
 import supabase from '../config/supabase';
@@ -7,8 +7,9 @@ import {inDateReq} from '../utils/dateUtils';
 import { checkUserRole, signOut, getCurrentUser } from '../utils/auth';
 import { Dropdown } from 'react-native-element-dropdown';
 import {showAlert} from "../components/ShowAlert";
-import { theme, commonStyles, screenSize, responsive,breakpoints } from '../styles//theme';
+import { theme, commonStyles, screenSize, responsive,breakpoints } from '../styles/theme';
 import { useTranslation} from '../config/localization';
+import { ScreenContainer, ScreenHeader, LoadingState, Pill } from '../components/ui';
 
 export default function ClientTravelRequestDetailsScreen({ route, navigation }) {
   const { t,language } = useTranslation();
@@ -191,9 +192,9 @@ export default function ClientTravelRequestDetailsScreen({ route, navigation }) 
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-       <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
+      <ScreenContainer>
+        <LoadingState />
+      </ScreenContainer>
     );
   }
 
@@ -382,7 +383,8 @@ ${requestUrl}`;
 };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScreenContainer scroll maxWidth={900}>
+      <ScreenHeader title={t('ClientTravelRequestDetailsScreen', 'travelRequestTitle')} />
       {/* Action Buttons Row */}
       <View style={styles.actionButtonsContainer}>
      {  inDateReq(request) &&  ( <TouchableOpacity
@@ -412,6 +414,40 @@ ${requestUrl}`;
       </View>
 
       <Card containerStyle={styles.card}>
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryIconWrap}>
+            <Icon name="map-marker-alt" type="font-awesome-5" solid size={responsive(16)} color={theme.colors.primaryDark} />
+          </View>
+          <View style={styles.summaryTextWrap}>
+            <Text style={styles.summaryTitle}>
+              {request.country_name}{request.area_name ? `, ${request.area_name}` : ''}
+            </Text>
+            <Text style={styles.summaryDates}>
+              {format(new Date(request.start_date), 'MMM dd, yyyy')} - {format(new Date(request.end_date), 'MMM dd, yyyy')}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.summaryChips}>
+          <Pill
+            tone="primary"
+            label={`${request.adults} ${request.adults === 1 ? t('ClientTravelRequestDetailsScreen', 'adult') : t('ClientTravelRequestDetailsScreen', 'adults')}`}
+          />
+          {request.children && request.children.length > 0 && (
+            <Pill
+              tone="neutral"
+              label={`${request.children.length} ${request.children.length === 1 ? t('ClientTravelRequestDetailsScreen', 'child') : t('ClientTravelRequestDetailsScreen', 'children')}`}
+            />
+          )}
+          <Pill
+            tone="success"
+            label={`$${request.min_budget} - $${request.max_budget}`}
+          />
+          <Pill
+            tone="warning"
+            label={`${request.hotel_rating} ${t('ClientTravelRequestDetailsScreen', 'stars')}`}
+          />
+        </View>
+        <Divider style={styles.divider} />
        <View style={styles.sectionHeaderWithShare}>
   <TouchableOpacity
     style={styles.sectionHeaderTouch}
@@ -542,9 +578,9 @@ ${requestUrl}`;
               <View style={styles.infoRow}>
                 <View style={styles.fullWidth}>
                   <Text style={styles.infoLabel}>{t('ClientTravelRequestDetailsScreen', 'notes')}</Text>
-                  <ScrollView style={styles.notesContainer}>
+                  <View style={styles.notesContainer}>
                     <Text style={styles.notesText}>{request.notes}</Text>
-                  </ScrollView>
+                  </View>
                 </View>
               </View>
             )}
@@ -560,7 +596,7 @@ ${requestUrl}`;
         >
           <Text h4 style={styles.sectionTitle}>{t('ClientTravelRequestDetailsScreen', 'offers')} ({offers.length})</Text>
          <Icon
-  name={requestSectionExpanded ? 'chevron-up' : 'chevron-down'}
+  name={offersSectionExpanded ? 'chevron-up' : 'chevron-down'}
   type="font-awesome-5"
   solid
   size={theme.responsiveComponents.icon.medium}
@@ -625,11 +661,10 @@ ${requestUrl}`;
         <Card containerStyle={styles.offerCard}>
             <View style={styles.offerHeader}>
                     <Text style={styles.offerTitle}>{t('ClientTravelRequestDetailsScreen', 'offer')} #{index + 1}</Text>
-                    <View style={styles.statusContainer}>
-                   <Text style={[styles.statusText, { color: offer.status === 'not viewed' ? theme.colors.warning : theme.colors.success }]}>
-                        {offerUpToDateState(offer)} {offer.status === 'not viewed' ? t('ClientTravelRequestDetailsScreen', 'notViewed') : t('ClientTravelRequestDetailsScreen', 'viewed')}
-                      </Text>
-                    </View>
+                    <Pill
+                      tone={offer.status === 'not viewed' ? 'warning' : 'success'}
+                      label={`${offerUpToDateState(offer)} ${offer.status === 'not viewed' ? t('ClientTravelRequestDetailsScreen', 'notViewed') : t('ClientTravelRequestDetailsScreen', 'viewed')}`}
+                    />
                   </View>
 
                   <Divider style={styles.divider} />
@@ -677,7 +712,7 @@ ${requestUrl}`;
           </View>
         )}
       </Card>
-    </ScrollView>
+    </ScreenContainer>
   );
 }
 
@@ -718,7 +753,10 @@ const styles = StyleSheet.create({
   infoRow: {
     flexDirection: screenSize.isXSmall ? 'column' : 'row',
     justifyContent: 'space-between',
-    marginBottom: theme.responsiveSpacing.md,
+    padding: theme.spacing.md,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    marginBottom: theme.spacing.xs,
   },
   infoColumn: {
     flex: 1,
@@ -743,15 +781,15 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   divider: {
-    marginVertical: theme.responsiveSpacing.md,
+    marginVertical: theme.spacing.sm,
     backgroundColor: theme.colors.borderLight,
   },
   notesContainer: {
-    maxHeight: 100,
+    maxHeight: 120,
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.borderRadius.sm,
-    padding: theme.responsiveSpacing.sm,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.sm,
     backgroundColor: theme.colors.backgroundWhite,
   },
   notesText: {
@@ -909,12 +947,52 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.border,
   },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.md,
+    gap: theme.spacing.md,
+  },
+  summaryIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.primaryLight,
+  },
+  summaryTextWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  summaryTitle: {
+    fontSize: responsive(16, 18, 18, 19, 19),
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text,
+  },
+  summaryDates: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    color: theme.colors.textSecondary,
+    marginTop: 2,
+  },
+  summaryChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.md,
+  },
   sectionHeaderWithShare: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: theme.responsiveSpacing.lg,
+    paddingHorizontal: theme.responsiveSpacing.lg,
+    paddingVertical: theme.spacing.sm,
     backgroundColor: theme.colors.backgroundGray,
+    borderTopLeftRadius: theme.borderRadius.md,
+    borderTopRightRadius: theme.borderRadius.md,
   },
   sectionHeaderTouch: {
     flexDirection: 'row',

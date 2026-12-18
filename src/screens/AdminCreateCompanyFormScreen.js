@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Platform } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
+import { Icon } from 'react-native-elements';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser } from '../utils/auth';
 import { validEmail, validPhoneNumber, validURL } from '../utils/validation';
 import { useNavigation } from '@react-navigation/native';
-import { ActivityIndicator } from 'react-native';
 import { showAlert } from "../components/ShowAlert";
-import { theme } from '../styles//theme';
+import { theme } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { ScreenContainer, ScreenHeader, Card, AppButton, LoadingState, SectionGroup } from '../components/ui';
 const AdminCreateCompanyFormScreen = () => {
   const navigation = useNavigation();
   const { t,language } = useTranslation();
@@ -228,30 +229,32 @@ const AdminCreateCompanyFormScreen = () => {
 
   if (loading && !countries.length) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text>{t('AdminCreateCompanyFormScreen', 'loading')}</Text>
-      </View>
+      <ScreenContainer>
+        <LoadingState label={t('AdminCreateCompanyFormScreen', 'loading')} />
+      </ScreenContainer>
     );
   }
   const PermissionWarning = () => (
-  <View style={styles.warningContainer}>
-    <Text style={styles.warningIcon}>⚠️</Text>
-    <Text style={styles.warningTitle}>{t('AdminCreateCompanyFormScreen', 'permissionWarning')}</Text>
-    <Text style={styles.warningText}>
-      {t('AdminCreateCompanyFormScreen', 'notPermittedToWork')}
-    </Text>
-  </View>
-);
+    <ScreenContainer>
+      <View style={styles.warningContainer}>
+        <Icon name="exclamation-triangle" type="font-awesome-5" size={40} color={theme.colors.warningIcon} />
+        <Text style={styles.warningTitle}>{t('AdminCreateCompanyFormScreen', 'permissionWarning')}</Text>
+        <Text style={styles.warningText}>
+          {t('AdminCreateCompanyFormScreen', 'notPermittedToWork')}
+        </Text>
+      </View>
+    </ScreenContainer>
+  );
 
   return (
     <>
       {!isPermittedToWork ? (
       <PermissionWarning />
     ) : (
-    <ScrollView style={styles.container}>
-      <Text style={styles.title}>{t('AdminCreateCompanyFormScreen', 'title')}</Text>
-      
+    <ScreenContainer scroll maxWidth={640}>
+      <ScreenHeader title={t('AdminCreateCompanyFormScreen', 'title')} />
+      <Card containerStyle={styles.card}>
+      <SectionGroup title={t('AdminCreateCompanyFormScreen', 'companyDetails')}>
       <View style={styles.formGroup}>
         <Text style={styles.label}>{t('AdminCreateCompanyFormScreen', 'companyName')} *</Text>
         <TextInput
@@ -259,6 +262,7 @@ const AdminCreateCompanyFormScreen = () => {
           value={companyName}
           onChangeText={setCompanyName}
           placeholder={t('AdminCreateCompanyFormScreen', 'companyNamePlaceholder')}
+          placeholderTextColor={theme.colors.textLight}
         />
         {errors.companyName ? <Text style={styles.errorText}>{errors.companyName}</Text> : null}
       </View>
@@ -270,63 +274,69 @@ const AdminCreateCompanyFormScreen = () => {
           value={companyEmail}
           onChangeText={setCompanyEmail}
           placeholder={t('AdminCreateCompanyFormScreen', 'companyEmailPlaceholder')}
+          placeholderTextColor={theme.colors.textLight}
           keyboardType="email-address"
+          autoCapitalize="none"
         />
         {errors.companyEmail ? <Text style={styles.errorText}>{errors.companyEmail}</Text> : null}
       </View>
       
       <View style={styles.formGroup}>
-  <Text style={styles.label}>{t('AdminCreateCompanyFormScreen', 'companyCountry')} *</Text>
-  <Dropdown
-    style={[styles.dropdown, errors.companyCountry ? styles.inputError : null]}
-    placeholderStyle={styles.placeholderStyle}
-    selectedTextStyle={styles.selectedTextStyle}
-    inputSearchStyle={styles.inputSearchStyle}
-    iconStyle={styles.iconStyle}
-    data={countries.map(country => ({
-      label: country.country_name,
-      value: country.id
-    }))}
-    search
-    maxHeight={300}
-    labelField="label"
-    valueField="value"
-    placeholder={t('AdminCreateCompanyFormScreen', 'selectCountryPlaceholder')}
-    searchPlaceholder={t('AdminCreateCompanyFormScreen', 'searchCountry')}
-    value={companyCountry}
-    onChange={item => {
-      setCompanyCountry(item.value);
-    }}
-    renderItem={item => (
-      <View style={styles.dropdownItem}>
-        <Text style={styles.textItem}>{item.label}</Text>
+        <Text style={styles.label}>{t('AdminCreateCompanyFormScreen', 'companyCountry')} *</Text>
+        <Dropdown
+          style={[styles.dropdown, errors.companyCountry ? styles.inputError : null]}
+          placeholderStyle={styles.placeholderStyle}
+          selectedTextStyle={styles.selectedTextStyle}
+          inputSearchStyle={styles.inputSearchStyle}
+          iconStyle={styles.iconStyle}
+          data={countries.map(country => ({
+            label: country.country_name,
+            value: country.id
+          }))}
+          search
+          maxHeight={300}
+          labelField="label"
+          valueField="value"
+          placeholder={t('AdminCreateCompanyFormScreen', 'selectCountryPlaceholder')}
+          searchPlaceholder={t('AdminCreateCompanyFormScreen', 'searchCountry')}
+          value={companyCountry}
+          onChange={item => {
+            setCompanyCountry(item.value);
+          }}
+          renderItem={item => (
+            <View style={styles.dropdownItem}>
+              <Text style={styles.textItem}>{item.label}</Text>
+            </View>
+          )}
+        />
+        {errors.companyCountry ? <Text style={styles.errorText}>{errors.companyCountry}</Text> : null}
       </View>
-    )}
-  />
-  {errors.companyCountry ? <Text style={styles.errorText}>{errors.companyCountry}</Text> : null}
-</View>
+      <View style={styles.formGroup}>
+        <Text style={styles.label}>{t('AdminCreateCompanyFormScreen', 'licenseNumber')}</Text>
+        <TextInput
+          style={[styles.input, errors.licenseNum ? styles.inputError : null]}
+          value={licenseNum}
+          onChangeText={setLicenseNum}
+          placeholder={t('AdminCreateCompanyFormScreen', 'licenseNumberPlaceholder')}
+          placeholderTextColor={theme.colors.textLight}
+        />
+        {errors.licenseNum ? <Text style={styles.errorText}>{errors.licenseNum}</Text> : null}
+      </View>
+      </SectionGroup>
       
+      <SectionGroup title={t('AdminCreateCompanyFormScreen', 'contactDetails')}>
       <View style={styles.formGroup}>
         <Text style={styles.label}>{t('AdminCreateCompanyFormScreen', 'companyAddress')} *</Text>
         <TextInput
-          style={[styles.input, errors.address ? styles.inputError : null]}
+          style={[styles.input, styles.multilineInput, errors.address ? styles.inputError : null]}
           value={address}
           onChangeText={setAddress}
           placeholder={t('AdminCreateCompanyFormScreen', 'companyAddressPlaceholder')}
+          placeholderTextColor={theme.colors.textLight}
           multiline
         />
         {errors.address ? <Text style={styles.errorText}>{errors.address}</Text> : null}
       </View>
-      <View style={styles.formGroup}>
-  <Text style={styles.label}>{t('AdminCreateCompanyFormScreen', 'licenseNumber')}</Text>
-  <TextInput
-    style={[styles.input, errors.licenseNum ? styles.inputError : null]}
-    value={licenseNum}
-    onChangeText={setLicenseNum}
-    placeholder={t('AdminCreateCompanyFormScreen', 'licenseNumberPlaceholder')}
-  />
-  {errors.licenseNum ? <Text style={styles.errorText}>{errors.licenseNum}</Text> : null}
-</View>
       <View style={styles.formGroup}>
         <Text style={styles.label}>{t('AdminCreateCompanyFormScreen', 'companyUrl')} (Optional)</Text>
         <TextInput
@@ -334,7 +344,9 @@ const AdminCreateCompanyFormScreen = () => {
           value={url}
           onChangeText={setUrl}
           placeholder={t('AdminCreateCompanyFormScreen', 'companyUrlPlaceholder')}
+          placeholderTextColor={theme.colors.textLight}
           keyboardType="url"
+          autoCapitalize="none"
         />
         {errors.url ? <Text style={styles.errorText}>{errors.url}</Text> : null}
       </View>
@@ -346,64 +358,60 @@ const AdminCreateCompanyFormScreen = () => {
           value={phone}
           onChangeText={setPhone}
           placeholder={t('AdminCreateCompanyFormScreen', 'companyPhonePlaceholder')}
+          placeholderTextColor={theme.colors.textLight}
           keyboardType="phone-pad"
         />
         {errors.phone ? <Text style={styles.errorText}>{errors.phone}</Text> : null}
       </View>
+      </SectionGroup>
       
-      <TouchableOpacity 
-        style={styles.button} 
+      <AppButton
+        title={t('AdminCreateCompanyFormScreen', 'createCompany')}
         onPress={handleCreateCompany}
+        loading={loading}
         disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator size="small" color={theme.colors.textWhite}  />
-        ) : (
-          <Text style={styles.buttonText}>{t('AdminCreateCompanyFormScreen', 'createCompany')}</Text>
-        )}
-      </TouchableOpacity>
-    </ScrollView>
+        fullWidth
+        style={styles.submitButton}
+      />
+      </Card>
+    </ScreenContainer>
       )}
       </>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: theme.spacing.xl,
-    backgroundColor: theme.colors.background,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-  },
-  title: {
-    fontSize: theme.typography.h2.fontSize,
-    fontWeight: theme.typography.h2.fontWeight,
-    marginBottom: theme.spacing.xl,
-    textAlign: 'center',
-    color: theme.typography.h2.color,
+  card: {
+    borderRadius: theme.borderRadius.lg,
+    padding: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.md,
   },
   formGroup: {
-    marginBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
   },
   label: {
-    fontSize: theme.typography.label.fontSize,
-    marginBottom: theme.typography.label.marginBottom,
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    marginBottom: theme.spacing.xs,
     fontWeight: theme.typography.fontWeight.medium,
-    color: theme.typography.label.color,
+    color: theme.colors.textSecondary,
   },
   input: {
-    borderWidth: theme.components.input.borderWidth,
-    borderColor: theme.colors.border,
-    borderRadius: theme.components.input.borderRadius,
-    padding: theme.spacing.md,
-    fontSize: theme.components.input.fontSize,
-    backgroundColor: theme.colors.backgroundWhite,
-    height: theme.components.input.height,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: theme.spacing.md,
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+    backgroundColor: theme.colors.backgroundGray,
+    height: theme.responsiveComponents.input.height,
+    ...(Platform.OS === 'web' && { outlineWidth: 0 }),
+  },
+  multilineInput: {
+    height: 96,
+    paddingTop: theme.spacing.sm,
+    textAlignVertical: 'top',
   },
   inputError: {
     borderColor: theme.colors.error,
@@ -414,12 +422,12 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.xs,
   },
   dropdown: {
-    height: theme.components.input.height,
-    borderColor: theme.colors.border,
-    borderWidth: theme.components.input.borderWidth,
+    height: theme.responsiveComponents.input.height,
+    borderColor: theme.colors.borderLight,
+    borderWidth: 1,
     borderRadius: theme.borderRadius.md,
-    paddingHorizontal: theme.spacing.sm,
-    backgroundColor: theme.colors.backgroundWhite,
+    paddingHorizontal: theme.spacing.md,
+    backgroundColor: theme.colors.backgroundGray,
   },
   placeholderStyle: {
     fontSize: theme.typography.fontSize.md,
@@ -448,49 +456,30 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.md,
     color: theme.colors.text,
   },
-  button: {
-   backgroundColor: theme.colors.primary,
-  padding: theme.spacing.lg,
-  borderRadius: theme.borderRadius.md,
-  alignItems: 'center',
-  marginTop: theme.spacing.xl,
-  marginBottom: 40,
-  
-  justifyContent: 'center',
-  minHeight: theme.components.button.height, 
-  },
-  buttonText: {
-    color: theme.colors.textWhite,
-  fontSize: theme.typography.fontSize.lg,
-  fontWeight: theme.typography.fontWeight.bold,
-  lineHeight: theme.typography.fontSize.lg * 1.4,
-  textAlignVertical: 'center',
-  includeFontPadding: false,  
+  submitButton: {
+    marginTop: theme.spacing.md,
   },
   warningContainer: {
     backgroundColor: theme.colors.warningContainer,
     borderColor: theme.colors.warningBorder,
-    borderWidth: theme.components.warningBox.borderWidth,
-    borderRadius: theme.components.warningBox.borderRadius,
-    padding: theme.components.warningBox.padding,
-    marginVertical: theme.spacing.xl,
+    borderWidth: 1,
+    borderRadius: theme.borderRadius.lg,
+    padding: theme.spacing.xl,
+    marginVertical: theme.spacing.lg,
     alignItems: 'center',
-  },
-  warningIcon: {
-    fontSize: theme.typography.warningIcon.fontSize,
-    marginBottom: theme.typography.warningIcon.marginBottom,
+    gap: theme.spacing.sm,
   },
   warningTitle: {
-    fontSize: theme.typography.warningTitle.fontSize,
-    fontWeight: theme.typography.warningTitle.fontWeight,
-    color: theme.typography.warningTitle.color,
-    marginBottom: theme.typography.warningTitle.marginBottom,
+    fontSize: theme.responsiveTypography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.warningTitle,
+    textAlign: 'center',
   },
   warningText: {
-    fontSize: theme.typography.warningText.fontSize,
-    color: theme.typography.warningText.color,
-    textAlign: theme.typography.warningText.textAlign,
-    lineHeight: theme.typography.warningText.lineHeight,
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    color: theme.colors.warningText,
+    textAlign: 'center',
+    lineHeight: 22,
   },
 });
 

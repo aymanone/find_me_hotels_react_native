@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, KeyboardAvoidingView, Platform, Share } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, Share } from 'react-native';
 import { Text, Button, Icon, Card, Input } from 'react-native-elements';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
@@ -9,8 +9,9 @@ import { checkUserRole } from '../utils/auth';
 import { getCurrentUser, signOut } from '../utils/auth';
 import { inDateReq } from '../utils/dateUtils';
 import { showAlert } from "../components/ShowAlert";
-import { theme, commonStyles, screenSize } from '../styles/theme';
+import { theme, commonStyles, screenSize} from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { ScreenContainer, ScreenHeader, LoadingState } from '../components/ui';
 
 const AgentTravelRequestDetailsScreen = ({ route, navigation }) => {
   const { t,language } = useTranslation();
@@ -493,9 +494,9 @@ if (validationError) {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary}  />
-      </View>
+      <ScreenContainer>
+        <LoadingState />
+      </ScreenContainer>
     );
   }
 
@@ -532,9 +533,10 @@ if (validationError) {
       <ScrollView
         ref={scrollRef}
         style={styles.container}
-        contentContainerStyle={{ paddingBottom: 50 }}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
+        <ScreenHeader title={t('AgentTravelRequestDetailsScreen', 'travelRequestTitle')} />
         {/* Request Section */}
         <Card containerStyle={styles.card}>
           <View style={styles.sectionHeader}>
@@ -571,34 +573,34 @@ if (validationError) {
               <View style={styles.infoRow}>
                 <View style={styles.infoColumn}>
                   <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'destination')}</Text>
-                  <Text>{request.country_name} , {request.area_name}</Text>
+                  <Text style={styles.valueText}>{request.country_name} , {request.area_name}</Text>
                 </View>
               </View>
              {/* Travel Dates */}
           <View style={styles.infoRow}>
          <View style={styles.infoColumn}>
          <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'startDate')}</Text>
-             <Text>{formatDate(request.start_date)}</Text>
+             <Text style={styles.valueText}>{formatDate(request.start_date)}</Text>
             </View>
          <View style={styles.infoColumn}>
         <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'endDate')}</Text>
-         <Text>{formatDate(request.end_date)}</Text>
+         <Text style={styles.valueText}>{formatDate(request.end_date)}</Text>
           </View>
          </View>
               {/* Travelers */}
               <View style={styles.infoRow}>
                 <View style={styles.fullWidth}>
                   <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'travelers')}</Text>
-                  <Text>{t('AgentTravelRequestDetailsScreen', 'adults')} {request.adults}</Text>
+                  <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'adults')} {request.adults}</Text>
                 {request.children && request.children.length > 0 ? (
               <View>
-                    <Text>{t('AgentTravelRequestDetailsScreen', 'children')} {request.children.length}</Text>
+                    <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'children')} {request.children.length}</Text>
                  <View style={styles.childrenAges}>
-                <Text>{t('AgentTravelRequestDetailsScreen', 'ages')} {request.children.join(', ')} {t('AgentTravelRequestDetailsScreen', 'years')}</Text>
+                <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'ages')} {request.children.join(', ')} {t('AgentTravelRequestDetailsScreen', 'years')}</Text>
               </View>
           </View>
         ) : (
-            <Text>{t('AgentTravelRequestDetailsScreen', 'noChildren')}</Text>
+            <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'noChildren')}</Text>
             )
              }
                 </View>
@@ -607,16 +609,16 @@ if (validationError) {
               <View style={styles.infoRow}>
                 <View style={styles.fullWidth}>
                   <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'nationality')}</Text>
-                  <Text>{request.travelers_nationality_name}</Text>
+                  <Text style={styles.valueText}>{request.travelers_nationality_name}</Text>
                 </View>
               </View>
               {/* Hotels Info */}
               <View style={styles.infoRow}>
                 <View style={styles.fullWidth}>
                   <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'hotelInformation')}</Text>
-                  <Text>{t('AgentTravelRequestDetailsScreen', 'rating')} {request.hotel_rating} {t('AgentTravelRequestDetailsScreen', 'stars')}</Text>
-                  <Text>{t('AgentTravelRequestDetailsScreen', 'rooms')} {request.rooms} {t('AgentTravelRequestDetailsScreen', 'roomsUnit')}</Text>
-                  <Text>{t('AgentTravelRequestDetailsScreen', 'meals')} {request.meals?.length ? request.meals.map((m) => t('AgentTravelRequestDetailsScreen', m)).join(', ') : t('AgentTravelRequestDetailsScreen', 'none')}</Text>
+                  <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'rating')} {request.hotel_rating} {t('AgentTravelRequestDetailsScreen', 'stars')}</Text>
+                  <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'rooms')} {request.rooms} {t('AgentTravelRequestDetailsScreen', 'roomsUnit')}</Text>
+                  <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'meals')} {request.meals?.length ? request.meals.map((m) => t('AgentTravelRequestDetailsScreen', m)).join(', ') : t('AgentTravelRequestDetailsScreen', 'none')}</Text>
                 </View>
               </View>
               
@@ -624,11 +626,11 @@ if (validationError) {
               <View style={styles.infoRow}>
                 <View style={styles.infoColumn}>
                   <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'minBudget')}</Text>
-                  <Text>${request.min_budget}</Text>
+                  <Text style={styles.valueText}>${request.min_budget}</Text>
                 </View>
                 <View style={styles.infoColumn}>
                   <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'maxBudget')}</Text>
-                  <Text>${request.max_budget}</Text>
+                  <Text style={styles.valueText}>${request.max_budget}</Text>
                 </View>
               </View>
               
@@ -636,9 +638,9 @@ if (validationError) {
               <View style={styles.infoRow}>
                 <View style={styles.fullWidth}>
                   <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'notes')}</Text>
-                  <ScrollView style={styles.notesContainer}>
-                    <Text>{request.notes || t('AgentTravelRequestDetailsScreen', 'noNotesProvided')}</Text>
-                  </ScrollView>
+                  <View style={styles.notesContainer}>
+                    <Text style={[styles.valueText, styles.notesText]}>{request.notes || t('AgentTravelRequestDetailsScreen', 'noNotesProvided')}</Text>
+                  </View>
                 </View>
               </View>
             </View>
@@ -1041,6 +1043,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
+  scrollContent: {
+    paddingBottom: 50,
+    width: '100%',
+    maxWidth: 900,
+    alignSelf: 'center',
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -1089,7 +1097,16 @@ const styles = StyleSheet.create({
   },
   infoRow: {
     flexDirection: screenSize.isXSmall ? 'column' : 'row',
-    marginBottom: theme.responsiveSpacing.md,
+    backgroundColor: theme.colors.backgroundGray,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+    gap: theme.spacing.sm,
+  },
+  valueText: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text,
   },
   infoColumn: {
     flex: 1,
@@ -1099,22 +1116,26 @@ const styles = StyleSheet.create({
     flex: 2,
   },
   label: {
-    fontWeight: theme.typography.fontWeight.bold,
+    fontWeight: theme.typography.fontWeight.medium,
     marginBottom: theme.spacing.xs,
-    fontSize: theme.responsiveTypography.fontSize.sm,
-    color: theme.colors.text,
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    textTransform: 'uppercase',
   },
   childrenAges: {
     marginTop: theme.spacing.xs,
     paddingStart: 2,
   },
   notesContainer: {
-    maxHeight: 100,
+    maxHeight: 120,
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.borderRadius.sm,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
     padding: theme.spacing.sm,
-    backgroundColor: theme.colors.backgroundGray,
+    backgroundColor: theme.colors.backgroundWhite,
+  },
+  notesText: {
+    fontWeight: theme.typography.fontWeight.regular,
   },
   headerTitleContainer: {
     flexDirection: 'row',

@@ -131,6 +131,57 @@ const buttonVariants = {
   },
 };
 
+
+/**
+ * Small status/category badge. Tones map to the app's semantic colors.
+ */
+const pillTones = {
+  neutral: { backgroundColor: theme.colors.backgroundGray, color: theme.colors.textSecondary },
+  primary: { backgroundColor: theme.colors.primaryLight, color: theme.colors.primaryDark },
+  success: { backgroundColor: theme.colors.successLight, color: theme.colors.secondaryDark },
+  warning: { backgroundColor: theme.colors.warningLight, color: theme.colors.warning },
+  danger: { backgroundColor: theme.colors.errorLight, color: theme.colors.error },
+};
+
+export const Pill = ({ label, tone = 'neutral', style, textStyle }) => {
+  const palette = pillTones[tone] || pillTones.neutral;
+  return (
+    <View style={[styles.pill, { backgroundColor: palette.backgroundColor }, style]}>
+      <Text style={[styles.pillText, { color: palette.color }, textStyle]}>{label}</Text>
+    </View>
+  );
+};
+
+/**
+ * Compact identity header used at the top of profile screens.
+ */
+export const ProfileHero = ({ icon = 'person-outline', title, subtitle, badge, style }) => (
+  <View style={[styles.profileHero, style]}>
+    <View style={styles.profileAvatar}>
+      <Icon name={icon} type="ionicon" size={responsive(28, 32, 32, 34, 34)} color={theme.colors.primary} />
+    </View>
+    {!!title && <Text style={styles.profileHeroTitle}>{title}</Text>}
+    {!!subtitle && <Text style={styles.profileHeroSubtitle}>{subtitle}</Text>}
+    {!!badge && <View style={styles.profileHeroBadge}>{badge}</View>}
+  </View>
+);
+
+/**
+ * Bordered form/detail section similar to the TravelRequestForm groups.
+ * Used to group related fields without stacking extra cards.
+ */
+export const SectionGroup = ({ title, icon, children, style, contentStyle }) => (
+  <View style={[styles.group, style]}>
+    {!!title && (
+      <View style={styles.groupHeader}>
+        {!!icon && icon}
+        <Text style={styles.groupTitle}>{title}</Text>
+      </View>
+    )}
+    <View style={[styles.groupBody, contentStyle]}>{children}</View>
+  </View>
+);
+
 /**
  * Themed pressable button with a consistent 48px touch target.
  */
@@ -215,7 +266,7 @@ export const LoadingState = ({ label, style }) => (
   </View>
 );
 
-export const uiStyles = StyleSheet.create({
+const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -283,6 +334,80 @@ export const uiStyles = StyleSheet.create({
   },
   cardElevated: {
     ...theme.shadows.lg,
+  },
+  pill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: responsive(3, 4, 4, 4, 4),
+    paddingHorizontal: responsive(8, 10, 10, 10, 10),
+    borderRadius: 999,
+  },
+  pillText: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.semibold,
+    textAlign: 'center',
+  },
+  profileHero: {
+    alignItems: 'center',
+    paddingVertical: responsive(16, 18, 18, 20, 20),
+    paddingHorizontal: theme.spacing.lg,
+    marginBottom: theme.spacing.lg,
+    borderRadius: theme.borderRadius.xl,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    backgroundColor: theme.colors.primaryLight,
+  },
+  profileAvatar: {
+    width: responsive(56, 64, 64, 68, 68),
+    height: responsive(56, 64, 64, 68, 68),
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.backgroundWhite,
+    marginBottom: theme.spacing.sm,
+  },
+  profileHeroTitle: {
+    fontSize: theme.responsiveTypography.fontSize.xl,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text,
+    textAlign: 'center',
+  },
+  profileHeroSubtitle: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+    marginTop: theme.spacing.xs,
+  },
+  profileHeroBadge: {
+    marginTop: theme.spacing.sm,
+  },
+  group: {
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.xl,
+    marginBottom: theme.spacing.md,
+    backgroundColor: theme.colors.backgroundWhite,
+    overflow: 'hidden',
+  },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    backgroundColor: theme.colors.primaryLight,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight,
+  },
+  groupTitle: {
+    flex: 1,
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.primaryDark,
+  },
+  groupBody: {
+    padding: theme.spacing.md,
   },
   button: {
     minHeight: 48,
@@ -355,5 +480,6 @@ export const uiStyles = StyleSheet.create({
 });
 
 // Keep Platform imported for future web-only refinements without pulling it in twice.
+export const uiStyles = styles;
 export const isWeb = Platform.OS === 'web';
 export const isCompact = screenSize.isXSmall || screenSize.isSmall;

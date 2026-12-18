@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { getCurrentUser, getUserRole } from '../utils/auth';
 import storage from '../utils/storage';
-import { theme } from '../styles/theme';
+import { ScreenContainer, LoadingState } from '../components/ui';
 export default function TravelRequestRedirect({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const { id } = route.params?? {};
@@ -83,21 +82,12 @@ export default function TravelRequestRedirect({ navigation, route }) {
   // Show loading indicator while processing redirect
   if (loading) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
+      <ScreenContainer>
+        <LoadingState />
+      </ScreenContainer>
     );
   }
 
   // This should never be reached as we always navigate away
   return null;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-  },
-});

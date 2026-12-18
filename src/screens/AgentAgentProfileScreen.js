@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
 import { Text, Card, Button, Divider, Icon, Input, Overlay } from 'react-native-elements';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
@@ -7,8 +7,9 @@ import { MESSAGING_APPS } from '../config/CONSTANTS';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { validPhoneNumber, validPasswordSignup } from '../utils/validation';
 import { showAlert } from "../components/ShowAlert";
-import { theme } from '../styles//theme';
+import { theme, responsive } from '../styles/theme';
 import { useTranslation } from "../config/localization";
+import { ScreenContainer, ScreenHeader, AppButton, LoadingState, ProfileHero, Pill } from '../components/ui';
 export default function AgentAgentProfileScreen({ navigation }) {
   const { t,language } = useTranslation();
   const [loading, setLoading] = useState(true);
@@ -251,9 +252,9 @@ const updatePassword = async () => {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
+      <ScreenContainer>
+        <LoadingState />
+      </ScreenContainer>
     );
   }
 
@@ -262,32 +263,46 @@ const updatePassword = async () => {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <ScrollView style={styles.container}>
-        <Card containerStyle={styles.card}>
-          <View style={styles.headerContainer}>
-            <Text h4 style={styles.headerText}>{t('AgentAgentProfileScreen', 'agentProfile')}</Text>
-            {!editMode ? (
-              <Button
-                type="clear"
-                icon={<Icon name="pencil-alt" type="font-awesome-5" solid color={theme.colors.primary} />}
-                onPress={() => setEditMode(true)}
-              />
-            ) : (
-              <Button
-                type="clear"
-                icon={<Icon name="times" type="font-awesome-5" solid  color={theme.colors.error} />}
-                onPress={() => {
+      <ScreenContainer scroll maxWidth={760}>
+        <ScreenHeader
+          title={t('AgentAgentProfileScreen', 'agentProfile')}
+          right={
+            <TouchableOpacity
+              style={styles.headerAction}
+              onPress={() => {
+                if (!editMode) {
+                  setEditMode(true);
+                } else {
                   setEditMode(false);
                   setPhoneNumber(profileData.phone_number || '');
                   setMessagingApp(profileData.messaging_app || '');
                   setPhoneError('');
-                }}
+                }
+              }}
+              accessibilityLabel={editMode ? t('AgentAgentProfileScreen', 'cancel') : t('AgentAgentProfileScreen', 'editProfile')}
+            >
+              <Icon
+                name={editMode ? 'times' : 'pencil-alt'}
+                type="font-awesome-5"
+                solid
+                size={responsive(16)}
+                color={editMode ? theme.colors.error : theme.colors.primary}
               />
-            )}
-          </View>
-          
-          <Divider style={styles.divider} />
-          
+            </TouchableOpacity>
+          }
+        />
+        <Card containerStyle={styles.card}>
+          <ProfileHero
+            icon="person-outline"
+            title={`${profileData?.first_name || ''} ${profileData?.second_name || ''}`.trim() || t('AgentAgentProfileScreen', 'agentProfile')}
+            subtitle={profileData?.countries?.country_name || t('AgentAgentProfileScreen', 'notSpecified')}
+            badge={
+              <Pill
+                label={profileData?.permitted_to_work ? t('AgentAgentProfileScreen', 'active') : t('AgentAgentProfileScreen', 'suspended')}
+                tone={profileData?.permitted_to_work ? 'success' : 'danger'}
+              />
+            }
+          />
           {/* Personal Information */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('AgentAgentProfileScreen', 'personalInformation')}</Text>
@@ -354,7 +369,11 @@ const updatePassword = async () => {
                   onChangeText={setPhoneNumber}
                   errorMessage={phoneError}
                   keyboardType="phone-pad"
+                  placeholderTextColor={theme.colors.textLight}
                   containerStyle={styles.inputContainer}
+                  inputContainerStyle={styles.inputBox}
+                  inputStyle={styles.inputText}
+                  labelStyle={styles.inputLabel}
                 />
                 
                 <Text style={styles.dropdownLabel}>{t('AgentAgentProfileScreen', 'messagingApp')}</Text>
@@ -367,14 +386,16 @@ const updatePassword = async () => {
                     value={messagingApp}
                     onChange={item => setMessagingApp(item.value)}
                     placeholder={t('AgentAgentProfileScreen', 'selectMessagingApp')}
+                    placeholderStyle={styles.placeholderStyle}
+                    selectedTextStyle={styles.selectedTextStyle}
                   />
                 </View>
                 
-                <Button
+                <AppButton
                   title={t('AgentAgentProfileScreen', 'saveChanges')}
                   onPress={handleSaveChanges}
-                  buttonStyle={styles.saveButton}
-                  containerStyle={styles.buttonContainer}
+                  fullWidth
+                  style={styles.buttonContainer}
                 />
               </>
             )}
@@ -386,13 +407,11 @@ const updatePassword = async () => {
   <Text style={styles.sectionTitle}>{t('AgentAgentProfileScreen', 'security')}</Text>
   
   {!isChangingPassword ? (
-     <Button
+     <AppButton
          title={t('AgentAgentProfileScreen', 'changePassword')}
-         icon={<Icon name="lock" type="font-awesome-5"  color={theme.colors.primary} size={theme.responsiveComponents.icon.medium} />}
-         type="outline"
-         buttonStyle={styles.securityButton}
-         containerStyle={styles.buttonContainer}
-         iconContainerStyle={{ marginRight: theme.spacing.sm }}
+         icon={<Icon name="lock" type="font-awesome-5" color={theme.colors.primary} size={theme.responsiveComponents.icon.medium} />}
+         variant="outline"
+         fullWidth
          onPress={() => setIsChangingPassword(true)}
         />
   ) : (
@@ -402,15 +421,20 @@ const updatePassword = async () => {
         value={passwordData.password}
         onChangeText={(value) => handlePasswordChange('password', value)}
         placeholder={t('AgentAgentProfileScreen', 'enterNewPassword')}
+        placeholderTextColor={theme.colors.textLight}
         secureTextEntry={!showPassword}
         rightIcon={
           <Icon
             name={showPassword ? 'eye-off' : 'eye'}
             type="ionicon"
+            color={theme.colors.textSecondary}
             onPress={() => setShowPassword(!showPassword)}
           />
         }
         containerStyle={styles.inputContainer}
+        inputContainerStyle={styles.inputBox}
+        inputStyle={styles.inputText}
+        labelStyle={styles.inputLabel}
       />
       
       <Input
@@ -418,27 +442,29 @@ const updatePassword = async () => {
         value={passwordData.confirmPassword}
         onChangeText={(value) => handlePasswordChange('confirmPassword', value)}
         placeholder={t('AgentAgentProfileScreen', 'confirmNewPassword')}
+        placeholderTextColor={theme.colors.textLight}
         secureTextEntry={!showPassword}
         errorMessage={passwordError}
         containerStyle={styles.inputContainer}
+        inputContainerStyle={styles.inputBox}
+        inputStyle={styles.inputText}
+        labelStyle={styles.inputLabel}
       />
       
       <View style={styles.passwordButtonsContainer}>
-        <Button
+        <AppButton
           title={t('AgentAgentProfileScreen', 'cancel')}
-          type="outline"
-          buttonStyle={styles.cancelButton}
-          containerStyle={styles.passwordButtonContainer}
+          variant="outline"
+          style={styles.passwordButtonContainer}
           onPress={() => {
             setPasswordData({ password: '', confirmPassword: '' });
             setPasswordError('');
             setIsChangingPassword(false);
           }}
         />
-        <Button
+        <AppButton
           title={t('AgentAgentProfileScreen', 'updatePassword')}
-          buttonStyle={styles.saveButton}
-          containerStyle={styles.passwordButtonContainer}
+          style={styles.passwordButtonContainer}
           onPress={confirmPasswordChange}
         />
       </View>
@@ -492,17 +518,16 @@ const updatePassword = async () => {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('AgentAgentProfileScreen', 'accountActions')}</Text>
             
-            <Button
+            <AppButton
               title={t('AgentAgentProfileScreen', 'deleteAccount')}
-              type="outline"
-              buttonStyle={styles.deleteButton}
-              titleStyle={styles.deleteButtonText}
-              containerStyle={styles.buttonContainer}
+              variant="danger"
+              fullWidth
+              style={styles.buttonContainer}
               onPress={handleDeleteAccount}
             />
           </View>
         </Card>
-      </ScrollView>
+      </ScreenContainer>
       {/* Password Change Confirmation Overlay */}
 <Overlay
   isVisible={passwordConfirmVisible}
@@ -568,52 +593,52 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   card: {
     borderRadius: theme.borderRadius.lg,
     marginBottom: theme.spacing.lg,
     padding: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.md,
   },
-  headerContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  headerAction: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.borderRadius.round,
+    backgroundColor: theme.colors.primaryLight,
     alignItems: 'center',
-    marginBottom: theme.spacing.sm,
-  },
-  headerText: {
-    fontWeight: theme.typography.fontWeight.bold,
-    fontSize: theme.responsiveTypography.fontSize.xl,
-    color: theme.colors.text,
+    justifyContent: 'center',
   },
   divider: {
     marginVertical: theme.spacing.lg,
+    backgroundColor: theme.colors.borderLight,
   },
   section: {
-    marginBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
   },
   sectionTitle: {
     fontSize: theme.responsiveTypography.fontSize.lg,
     fontWeight: theme.typography.fontWeight.bold,
-    marginBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
     color: theme.colors.text,
   },
   infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    backgroundColor: theme.colors.backgroundGray,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
     marginBottom: theme.spacing.sm,
+    gap: theme.spacing.xs,
   },
   label: {
-    fontSize: theme.responsiveTypography.fontSize.md,
-    color: theme.colors.labelText,
-    fontWeight: theme.typography.fontWeight.bold,
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    fontWeight: theme.typography.fontWeight.medium,
+    textTransform: 'uppercase',
   },
   value: {
     fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.text,
   },
   statusContainer: {
@@ -625,39 +650,76 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
   },
   inputContainer: {
-    marginBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.xs,
+  },
+  inputBox: {
+    borderWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: theme.spacing.md,
+    height: theme.responsiveComponents.input.height,
+  },
+  inputText: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+  },
+  inputLabel: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.xs,
   },
   dropdownLabel: {
-    fontSize: theme.responsiveTypography.fontSize.md,
-    color: theme.colors.labelText,
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    color: theme.colors.textSecondary,
     marginBottom: theme.spacing.xs,
-    fontWeight: theme.typography.fontWeight.bold,
+    fontWeight: theme.typography.fontWeight.medium,
   },
   dropdownContainer: {
     marginBottom: theme.spacing.lg,
   },
   dropdown: {
     height: theme.responsiveComponents.input.height,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: theme.spacing.md,
+    backgroundColor: theme.colors.backgroundGray,
+  },
+  placeholderStyle: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.textLight,
+  },
+  selectedTextStyle: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
   },
   saveButton: {
     backgroundColor: theme.colors.primary,
   },
   buttonContainer: {
     width: '100%',
-    marginBottom: theme.spacing.lg,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.sm,
   },
   statsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
     flexWrap: 'wrap',
-    marginHorizontal: -theme.spacing.xs,
+    gap: theme.spacing.sm,
   },
   statItem: {
+    flexGrow: 1,
+    flexBasis: '28%',
     alignItems: 'center',
-    marginVertical: theme.spacing.sm,
-    width: '33%',
+    paddingVertical: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
   },
   statValue: {
     fontSize: theme.responsiveTypography.statValue.fontSize,
@@ -667,6 +729,7 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: theme.responsiveTypography.statLabel.fontSize,
     color: theme.responsiveTypography.statLabel.color,
+    textAlign: 'center',
   },
   deleteButton: {
     borderColor: theme.colors.error,
@@ -712,8 +775,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: theme.spacing.lg,
+    gap: theme.spacing.sm,
   },
   passwordButtonContainer: {
-    width: '48%',
+    flex: 1,
   },
 });

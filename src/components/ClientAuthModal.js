@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Modal, View, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
-import { Text, Button } from 'react-native-elements';
-import { Icon } from 'react-native-elements';
+import { Text, Icon } from 'react-native-elements';
 import SigninScreen from '../screens/SigninScreen';
 import SignupScreen from '../screens/SignupScreen';
 import { useTranslation } from '../config/localization';
 import { theme } from '../styles/theme';
+import { AppButton } from './ui';
 
 export default function ClientAuthModal({ visible, onClose, navigation, onAuthSuccess }) {
   const { t } = useTranslation();
@@ -81,14 +81,15 @@ export default function ClientAuthModal({ visible, onClose, navigation, onAuthSu
                 <Text style={styles.linkText}>
                   {t('ClientAuthModal', 'needAgentOrCompany')}{' '}
                 </Text>
-                <Button
+                <AppButton
                   title={t('ClientAuthModal', 'fullSignup')}
-                  type="clear"
+                  variant="ghost"
                   onPress={() => {
                     onClose();
                     navigation.navigate('Signup');
                   }}
-                  titleStyle={styles.linkButtonText}
+                  style={styles.linkButton}
+                  textStyle={styles.linkButtonText}
                 />
               </View>
             </>
@@ -112,15 +113,17 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 50 : 20,
     paddingBottom: theme.spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: theme.colors.borderLight,
   },
   headerTitle: {
     flex: 1,
     textAlign: 'center',
+    color: theme.colors.text,
     marginRight: 28, // Balance the close button
   },
   closeButton: {
     padding: theme.spacing.xs,
+    borderRadius: theme.borderRadius.round,
   },
   tabContainer: {
     flexDirection: 'row',
@@ -159,9 +162,12 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: theme.responsiveTypography.fontSize.sm,
-    color: theme.colors.textLight,
+    color: theme.colors.textSecondary,
     textAlign: 'center',
     marginBottom: theme.spacing.xs,
+  },
+  linkButton: {
+    minHeight: 40,
   },
   linkButtonText: {
     fontSize: theme.responsiveTypography.fontSize.md,

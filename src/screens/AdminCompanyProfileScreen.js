@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
 import { Text, Card, Button, Divider, Icon, Input, Overlay, Switch } from 'react-native-elements';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { validURL, validEmail, validPhoneNumber } from '../utils/validation';
 import { showAlert } from "../components/ShowAlert";
-import { theme } from '../styles//theme';
+import { theme } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { ScreenContainer, ScreenHeader, AppButton, LoadingState, ProfileHero, Pill } from '../components/ui';
 
 export default function AdminCompanyProfileScreen({ route, navigation }) {
   const { t,language } = useTranslation();
@@ -324,9 +325,9 @@ export default function AdminCompanyProfileScreen({ route, navigation }) {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
+      <ScreenContainer>
+        <LoadingState />
+      </ScreenContainer>
     );
   }
 
@@ -335,16 +336,34 @@ export default function AdminCompanyProfileScreen({ route, navigation }) {
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <ScrollView style={styles.container}>
+      <ScreenContainer scroll maxWidth={760}>
+        <ScreenHeader
+          title={t('AdminCompanyProfileScreen', 'companyProfile')}
+          right={!editMode && (
+            <TouchableOpacity
+              style={styles.headerAction}
+              onPress={() => setEditMode(true)}
+              accessibilityLabel={t('AdminCompanyProfileScreen', 'editCompany')}
+            >
+              <Icon name="pencil" type="ionicon" color={theme.colors.primary} size={18} />
+            </TouchableOpacity>
+          )}
+        />
         {/* Company Info Card */}
         <Card containerStyle={styles.card}>
+          <ProfileHero
+            icon="business-outline"
+            title={company?.company_name || t('AdminCompanyProfileScreen', 'companyProfile')}
+            subtitle={company?.company_email || t('AdminCompanyProfileScreen', 'notSpecified')}
+            badge={
+              <Pill
+                label={company?.permitted_to_work ? t('AdminCompanyProfileScreen', 'active') : t('AdminCompanyProfileScreen', 'inactive')}
+                tone={company?.permitted_to_work ? 'success' : 'danger'}
+              />
+            }
+          />
           <View style={styles.cardHeader}>
-            <Text style={styles.cardTitle}>{t('AdminCompanyProfileScreen', 'companyProfile')}</Text>
-            {!editMode && (
-              <TouchableOpacity onPress={() => setEditMode(true)}>
-                <Icon name="pencil" type="ionicon" color={theme.colors.primary} />
-              </TouchableOpacity>
-            )}
+            <Text style={styles.cardTitle}>{t('AdminCompanyProfileScreen', 'companyDetails')}</Text>
           </View>
           
           <Divider style={styles.divider} />
@@ -440,12 +459,12 @@ export default function AdminCompanyProfileScreen({ route, navigation }) {
         </Card>
         
         {/* Delete Button */}
-        <Button
+        <AppButton
           title={t('AdminCompanyProfileScreen', 'deleteCompany')}
-          icon={<Icon name="trash" type="ionicon"  color={theme.colors.textWhite} />}
-          buttonStyle={styles.deleteButton}
-          containerStyle={styles.deleteButtonContainer}
-          iconContainerStyle={{ marginRight: theme.spacing.md }}
+          variant="danger"
+          icon={<Icon name="trash" type="ionicon" color={theme.colors.textWhite} />}
+          style={styles.deleteButtonContainer}
+          fullWidth
           onPress={() => setDeleteConfirmVisible(true)}
         />
         
@@ -467,6 +486,10 @@ export default function AdminCompanyProfileScreen({ route, navigation }) {
               value={companyName}
               onChangeText={setCompanyName}
               placeholder={t('AdminCompanyProfileScreen', 'enterCompanyName')}
+              placeholderTextColor={theme.colors.textLight}
+              inputContainerStyle={styles.inputBox}
+              inputStyle={styles.inputText}
+              labelStyle={styles.inputLabel}
             />
             
             <Text style={styles.pickerLabel}>{t('AdminCompanyProfileScreen', 'countryLabel')}</Text>
@@ -504,14 +527,22 @@ export default function AdminCompanyProfileScreen({ route, navigation }) {
     if (licenseError) setLicenseError('');
   }}
   placeholder={t('AdminCompanyProfileScreen', 'enterLicenseNumber')}
+  placeholderTextColor={theme.colors.textLight}
   errorMessage={licenseError}
+  inputContainerStyle={styles.inputBox}
+  inputStyle={styles.inputText}
+  labelStyle={styles.inputLabel}
 />
             <Input
               label={t('AdminCompanyProfileScreen', 'addressLabel')}
               value={companyAddress}
               onChangeText={setCompanyAddress}
               placeholder={t('AdminCompanyProfileScreen', 'enterAddress')}
+              placeholderTextColor={theme.colors.textLight}
               multiline
+              inputContainerStyle={[styles.inputBox, styles.multilineInput]}
+              inputStyle={styles.inputText}
+              labelStyle={styles.inputLabel}
             />
             
             <Input
@@ -522,7 +553,11 @@ export default function AdminCompanyProfileScreen({ route, navigation }) {
                 if (urlError) setUrlError('');
               }}
               placeholder={t('AdminCompanyProfileScreen', 'enterWebsiteUrl')}
+              placeholderTextColor={theme.colors.textLight}
               errorMessage={urlError}
+              inputContainerStyle={styles.inputBox}
+              inputStyle={styles.inputText}
+              labelStyle={styles.inputLabel}
             />
             
             { !company.user_id &&  (<Input
@@ -533,7 +568,11 @@ export default function AdminCompanyProfileScreen({ route, navigation }) {
                 if (emailError) setEmailError('');
               }}
               placeholder={t('AdminCompanyProfileScreen', 'enterEmail')}
+              placeholderTextColor={theme.colors.textLight}
               errorMessage={emailError}
+              inputContainerStyle={styles.inputBox}
+              inputStyle={styles.inputText}
+              labelStyle={styles.inputLabel}
             />) }
             
             <Input
@@ -544,8 +583,12 @@ export default function AdminCompanyProfileScreen({ route, navigation }) {
                 if (phoneError) setPhoneError('');
               }}
               placeholder={t('AdminCompanyProfileScreen', 'enterPhone')}
+              placeholderTextColor={theme.colors.textLight}
               keyboardType="phone-pad"
               errorMessage={phoneError}
+              inputContainerStyle={styles.inputBox}
+              inputStyle={styles.inputText}
+              labelStyle={styles.inputLabel}
             />
             
             <View style={styles.switchContainer}>
@@ -605,61 +648,65 @@ export default function AdminCompanyProfileScreen({ route, navigation }) {
             />
           </View>
         </Overlay>
-      </ScrollView>
+      </ScreenContainer>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
+  headerAction: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.borderRadius.round,
+    backgroundColor: theme.colors.primaryLight,
     alignItems: 'center',
-    backgroundColor: theme.colors.background,
+    justifyContent: 'center',
   },
   card: {
-    borderRadius: theme.borderRadius.md,
-    margin: theme.spacing.lg,
+    borderRadius: theme.borderRadius.lg,
+    marginBottom: theme.spacing.lg,
     padding: theme.spacing.lg,
     backgroundColor: theme.colors.backgroundWhite,
-    ...theme.shadows.card,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.md,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: theme.spacing.lg,
-  },
-  cardTitle: {
-    fontSize: theme.typography.h3.fontSize,
-    fontWeight: theme.typography.h3.fontWeight,
-    color: theme.typography.h3.color,
-  },
-  divider: {
-    marginVertical: theme.spacing.lg,
-    backgroundColor: theme.colors.border,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     marginBottom: theme.spacing.md,
   },
-  label: {
-    fontSize: theme.typography.fontSize.md,
-    fontWeight: theme.typography.fontWeight.bold,
-    width: 120,
+  cardTitle: {
+    fontSize: theme.typography.h4.fontSize,
+    fontWeight: theme.typography.h4.fontWeight,
     color: theme.colors.text,
   },
+  divider: {
+    marginBottom: theme.spacing.lg,
+    backgroundColor: theme.colors.borderLight,
+  },
+  infoRow: {
+    backgroundColor: theme.colors.backgroundGray,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+    gap: theme.spacing.xs,
+  },
+  label: {
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.textSecondary,
+    textTransform: 'uppercase',
+  },
   value: {
-    fontSize: theme.typography.fontSize.md,
+    fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.text,
   },
   statusText: {
-    fontSize: theme.typography.fontSize.md,
+    fontSize: theme.responsiveTypography.fontSize.md,
     fontWeight: theme.typography.fontWeight.bold,
   },
   activeStatus: {
@@ -670,12 +717,17 @@ const styles = StyleSheet.create({
   },
   statsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
     flexWrap: 'wrap',
+    gap: theme.spacing.sm,
   },
   statItem: {
+    flexGrow: 1,
+    flexBasis: '28%',
     alignItems: 'center',
-    marginBottom: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
   },
   statValue: {
     fontSize: theme.typography.statValue.fontSize,
@@ -685,14 +737,33 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: theme.typography.statLabel.fontSize,
     color: theme.colors.textSecondary,
-  },
-  deleteButton: {
-    backgroundColor: theme.colors.error,
-    borderRadius: theme.borderRadius.md,
+    textAlign: 'center',
   },
   deleteButtonContainer: {
-    marginHorizontal: theme.spacing.lg,
-    marginBottom: theme.spacing.huge,
+    marginTop: theme.spacing.xs,
+  },
+  inputBox: {
+    borderWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: theme.spacing.md,
+    height: theme.responsiveComponents.input.height,
+  },
+  multilineInput: {
+    height: 96,
+    paddingTop: theme.spacing.sm,
+  },
+  inputText: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+  },
+  inputLabel: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.xs,
   },
   overlay: {
     borderRadius: theme.borderRadius.md,

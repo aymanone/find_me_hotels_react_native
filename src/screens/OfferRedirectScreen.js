@@ -1,9 +1,8 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import storage from '../utils/storage';
 import supabase from '../config/supabase';
 import { getCurrentUser, getUserRole } from '../utils/auth';
-import { theme } from '../styles/theme';
+import { ScreenContainer, LoadingState } from '../components/ui';
 
 const withTimeout = (promise, ms = 8000) =>
   Promise.race([
@@ -114,17 +113,8 @@ export default function OfferRedirectScreen({ navigation, route }) {
   }, [navigation, offerId, k]);
 
   return (
-    <View style={styles.container}>
-      <ActivityIndicator size="large" color={theme.colors.primary} />
-    </View>
+    <ScreenContainer>
+      <LoadingState />
+    </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-  },
-});

@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
-import { Text, Button, Input, Icon } from 'react-native-elements';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
+import { Text, Input, Icon, Card, Divider } from 'react-native-elements';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { validPasswordSignup } from '../utils/validation';
 import { showAlert } from "../components/ShowAlert";
-import { theme } from '../styles//theme';
+import { theme } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { ScreenContainer, ScreenHeader, AppButton, LoadingState, EmptyState, ProfileHero, Pill } from '../components/ui';
 
 export default function AdminAdminProfileScreen({ navigation }) {
   const { t,language } = useTranslation();
@@ -109,28 +110,36 @@ export default function AdminAdminProfileScreen({ navigation }) {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary}  />
-      </View>
+      <ScreenContainer>
+        <LoadingState />
+      </ScreenContainer>
     );
   }
 
   if (error) {
     return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorText}>{error}</Text>
-        <Button 
-          title={t('AdminAdminProfileScreen', 'reload')} 
-          onPress={loadAdminProfile} 
-          containerStyle={styles.buttonContainer}
+      <ScreenContainer>
+        <EmptyState
+          icon="alert-circle-outline"
+          iconColor={theme.colors.error}
+          title={error}
+          action={
+            <View style={styles.errorActions}>
+              <AppButton
+                title={t('AdminAdminProfileScreen', 'reload')}
+                onPress={loadAdminProfile}
+                fullWidth
+              />
+              <AppButton
+                title={t('AdminAdminProfileScreen', 'goBack')}
+                onPress={() => navigation.goBack()}
+                variant="outline"
+                fullWidth
+              />
+            </View>
+          }
         />
-        <Button 
-          title={t('AdminAdminProfileScreen', 'goBack')} 
-          onPress={() => navigation.goBack()} 
-          type="outline"
-          containerStyle={styles.buttonContainer}
-        />
-      </View>
+      </ScreenContainer>
     );
   }
 
@@ -139,9 +148,21 @@ export default function AdminAdminProfileScreen({ navigation }) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.profileSection}>
-          <Text h4 style={styles.sectionTitle}>{t('AdminAdminProfileScreen', 'adminProfile')}</Text>
+      <ScreenContainer scroll maxWidth={760}>
+        <ScreenHeader title={t('AdminAdminProfileScreen', 'adminProfile')} />
+        <Card containerStyle={styles.card}>
+          <ProfileHero
+            icon="shield-checkmark-outline"
+            title={`${admin.first_name || ''} ${admin.second_name || ''}`.trim() || t('AdminAdminProfileScreen', 'adminProfile')}
+            subtitle={admin.admin_email}
+            badge={
+              <Pill
+                label={admin.permitted_to_work ? t('AdminAdminProfileScreen', 'permittedToWork') : t('AdminAdminProfileScreen', 'notPermittedToWork')}
+                tone={admin.permitted_to_work ? 'success' : 'danger'}
+              />
+            }
+          />
+          <Text style={styles.sectionTitle}>{t('AdminAdminProfileScreen', 'personalInformation')}</Text>
           
           <View style={styles.infoRow}>
             <Text style={styles.label}>{t('AdminAdminProfileScreen', 'firstName')}</Text>
@@ -170,22 +191,27 @@ export default function AdminAdminProfileScreen({ navigation }) {
               </Text>
             </View>
           </View>
-        </View>
+        </Card>
 
-        <View style={styles.passwordSection}>
-          <Text h4 style={styles.sectionTitle}>{t('AdminAdminProfileScreen', 'changePassword')}</Text>
+        <Card containerStyle={styles.card}>
+          <Text style={styles.sectionTitle}>{t('AdminAdminProfileScreen', 'changePassword')}</Text>
+          <Divider style={styles.divider} />
           
           <Input
             placeholder={t('AdminAdminProfileScreen', 'newPassword')}
             value={newPassword}
             onChangeText={setNewPassword}
             secureTextEntry={!showPassword}
+            placeholderTextColor={theme.colors.textLight}
             containerStyle={styles.inputContainer}
+            inputContainerStyle={styles.inputBox}
+            inputStyle={styles.inputText}
             rightIcon={
               <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
                 <Icon 
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'} 
                   type="ionicon" 
+                  color={theme.colors.textSecondary}
                 />
               </TouchableOpacity>
             }
@@ -196,17 +222,21 @@ export default function AdminAdminProfileScreen({ navigation }) {
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secureTextEntry={!showPassword}
+            placeholderTextColor={theme.colors.textLight}
             containerStyle={styles.inputContainer}
+            inputContainerStyle={styles.inputBox}
+            inputStyle={styles.inputText}
           />
           
-          <Button
+          <AppButton
             title={t('AdminAdminProfileScreen', 'updatePassword')}
             onPress={handlePasswordChange}
             loading={updating}
-            containerStyle={styles.buttonContainer}
+            fullWidth
+            style={styles.buttonContainer}
           />
-        </View>
-      </ScrollView>
+        </Card>
+      </ScreenContainer>
     </KeyboardAvoidingView>
   );
 }
@@ -216,62 +246,43 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  scrollContainer: {
-    padding: theme.spacing.xl,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: theme.spacing.xl,
-  },
-  errorText: {
-    fontSize: theme.typography.fontSize.md,
-    color: theme.colors.error,
-    textAlign: 'center',
-    marginBottom: theme.spacing.xl,
-  },
-  profileSection: {
-    backgroundColor: theme.colors.backgroundWhite,
-    borderRadius: theme.borderRadius.md,
+  card: {
+    borderRadius: theme.borderRadius.lg,
     padding: theme.spacing.lg,
-    marginBottom: theme.spacing.xl,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     ...theme.shadows.md,
   },
-  passwordSection: {
-    backgroundColor: theme.colors.backgroundWhite,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.lg,
-    marginBottom: theme.spacing.xl,
-    ...theme.shadows.md,
+  errorActions: {
+    gap: theme.spacing.sm,
   },
   sectionTitle: {
-    marginBottom: theme.spacing.lg,
-    textAlign: 'center',
+    marginBottom: theme.spacing.md,
     fontSize: theme.typography.h4.fontSize,
     fontWeight: theme.typography.h4.fontWeight,
     color: theme.typography.h4.color,
   },
-  infoRow: {
-    flexDirection: 'row',
+  divider: {
+    backgroundColor: theme.colors.borderLight,
     marginBottom: theme.spacing.lg,
-    alignItems: 'center',
+  },
+  infoRow: {
+    backgroundColor: theme.colors.backgroundGray,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+    gap: theme.spacing.xs,
   },
   label: {
-    fontWeight: theme.typography.fontWeight.bold,
-    width: '35%',
-    fontSize: theme.typography.fontSize.md,
-    color: theme.colors.text,
+    fontWeight: theme.typography.fontWeight.medium,
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    textTransform: 'uppercase',
   },
   value: {
-    fontSize: theme.typography.fontSize.md,
-    flex: 1,
+    fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.text,
   },
   statusContainer: {
@@ -291,10 +302,22 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.statusInactive,
   },
   inputContainer: {
-    marginBottom: theme.spacing.md,
+    marginBottom: theme.spacing.xs,
+  },
+  inputBox: {
+    borderWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: theme.spacing.md,
+    height: theme.responsiveComponents.input.height,
+  },
+  inputText: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
   },
   buttonContainer: {
     marginTop: theme.spacing.md,
-    width: '100%',
   },
 });

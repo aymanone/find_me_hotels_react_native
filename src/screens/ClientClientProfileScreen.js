@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
-import { Text, Input, Button, Icon, Card, Divider } from 'react-native-elements';
+import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { Text, Input, Icon, Card, Divider } from 'react-native-elements';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
@@ -8,6 +8,7 @@ import { validPasswordSignup } from '../utils/validation';
 import { showAlert } from "../components/ShowAlert";
 import { theme, screenSize } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { ScreenContainer, ScreenHeader, AppButton, LoadingState, ProfileHero } from '../components/ui';
 
 export default function ClientClientProfileScreen({ navigation }) {
   const { t,language } = useTranslation();
@@ -262,9 +263,9 @@ export default function ClientClientProfileScreen({ navigation }) {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
+      <ScreenContainer>
+        <LoadingState />
+      </ScreenContainer>
     );
   }
 
@@ -273,11 +274,14 @@ export default function ClientClientProfileScreen({ navigation }) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <ScreenContainer scroll maxWidth={760}>
+        <ScreenHeader title={t('ClientClientProfileScreen', 'myProfile')} />
         <Card containerStyle={styles.card}>
-          <Card.Title style={styles.cardTitle}>{t('ClientClientProfileScreen', 'myProfile')}</Card.Title>
-          <Divider style={styles.divider} />
-
+          <ProfileHero
+            icon="person-outline"
+            title={`${profile?.first_name || ''} ${profile?.second_name || ''}`.trim() || t('ClientClientProfileScreen', 'myProfile')}
+            subtitle={userEmail || userPhone || t('ClientClientProfileScreen', 'notAvailable')}
+          />
           {/* Profile Information Section */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('ClientClientProfileScreen', 'personalInformation')}</Text>
@@ -289,7 +293,11 @@ export default function ClientClientProfileScreen({ navigation }) {
                   value={formData.first_name}
                   onChangeText={(value) => handleInputChange('first_name', value)}
                   placeholder={t('ClientClientProfileScreen', 'enterFirstName')}
+                  placeholderTextColor={theme.colors.textLight}
                   containerStyle={styles.inputContainer}
+                  inputContainerStyle={styles.inputBox}
+                  inputStyle={styles.inputText}
+                  labelStyle={styles.inputLabel}
                 />
                 
                 <Input
@@ -297,7 +305,11 @@ export default function ClientClientProfileScreen({ navigation }) {
                   value={formData.second_name}
                   onChangeText={(value) => handleInputChange('second_name', value)}
                   placeholder={t('ClientClientProfileScreen', 'enterLastName')}
+                  placeholderTextColor={theme.colors.textLight}
                   containerStyle={styles.inputContainer}
+                  inputContainerStyle={styles.inputBox}
+                  inputStyle={styles.inputText}
+                  labelStyle={styles.inputLabel}
                 />
                 
                 <Text style={styles.pickerLabel}>{t('ClientClientProfileScreen', 'country')}</Text>
@@ -305,7 +317,6 @@ export default function ClientClientProfileScreen({ navigation }) {
                   style={styles.dropdown}
                   placeholderStyle={styles.placeholderStyle}
                   selectedTextStyle={styles.selectedTextStyle}
-                  inputSearchStyle={styles.inputSearchStyle}
                   iconStyle={styles.iconStyle}
                   data={countries}
                   maxHeight={300}
@@ -327,9 +338,9 @@ export default function ClientClientProfileScreen({ navigation }) {
                 />
                 
                 <View style={styles.buttonRow}>
-                  <Button
+                  <AppButton
                     title={t('ClientClientProfileScreen', 'cancel')}
-                    type="outline"
+                    variant="outline"
                     onPress={() => {
                       setFormData({
                         first_name: profile.first_name || '',
@@ -338,12 +349,12 @@ export default function ClientClientProfileScreen({ navigation }) {
                       });
                       setIsEditing(false);
                     }}
-                    containerStyle={styles.buttonContainer}
+                    style={styles.buttonContainer}
                   />
-                  <Button
+                  <AppButton
                     title={t('ClientClientProfileScreen', 'save')}
                     onPress={saveProfile}
-                    containerStyle={styles.buttonContainer}
+                    style={styles.buttonContainer}
                   />
                 </View>
               </>
@@ -353,21 +364,18 @@ export default function ClientClientProfileScreen({ navigation }) {
                   <Text style={styles.infoLabel}>{t('ClientClientProfileScreen', 'emailLabel')}</Text>
                   <Text style={styles.infoValue}>{userEmail || t('ClientClientProfileScreen', 'notAvailable')}</Text>
                 </View>
-                 <View style={styles.infoRow}>
+                <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>{t('ClientClientProfileScreen', 'phoneLabel')}</Text>
                   <Text style={styles.infoValue}>{userPhone || t('ClientClientProfileScreen', 'notAvailable')}</Text>
                 </View>
-                
                 <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>{t('ClientClientProfileScreen', 'firstNameLabel')}</Text>
                   <Text style={styles.infoValue}>{profile?.first_name || t('ClientClientProfileScreen', 'notSet')}</Text>
                 </View>
-                
                 <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>{t('ClientClientProfileScreen', 'lastNameLabel')}</Text>
                   <Text style={styles.infoValue}>{profile?.second_name || t('ClientClientProfileScreen', 'notSet')}</Text>
                 </View>
-                
                 <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>{t('ClientClientProfileScreen', 'countryLabel')}</Text>
                   <Text style={styles.infoValue}>
@@ -375,12 +383,11 @@ export default function ClientClientProfileScreen({ navigation }) {
                   </Text>
                 </View>
                 
-                <Button
+                <AppButton
                   title={t('ClientClientProfileScreen', 'editProfile')}
-                  icon={<Icon name="pencil-alt" type="font-awesome-5" solid  color={theme.colors.textWhite} size={theme.responsiveComponents.icon.medium}  />}
-                  iconContainerStyle={styles.buttonIcon}
+                  icon={<Icon name="pencil-alt" type="font-awesome-5" solid color={theme.colors.textWhite} size={theme.responsiveComponents.icon.medium} />}
                   onPress={() => setIsEditing(true)}
-                  containerStyle={styles.fullButtonContainer}
+                  fullWidth
                 />
               </>
             )}
@@ -399,6 +406,7 @@ export default function ClientClientProfileScreen({ navigation }) {
                   value={passwordData.password}
                   onChangeText={(value) => handlePasswordChange('password', value)}
                   placeholder={t('ClientClientProfileScreen', 'enterNewPassword')}
+                  placeholderTextColor={theme.colors.textLight}
                   secureTextEntry={!showPassword}
                   rightIcon={
                    <Icon
@@ -410,6 +418,9 @@ export default function ClientClientProfileScreen({ navigation }) {
                     />
                   }
                   containerStyle={styles.inputContainer}
+                  inputContainerStyle={styles.inputBox}
+                  inputStyle={styles.inputText}
+                  labelStyle={styles.inputLabel}
                 />
                 
                 <Input
@@ -417,36 +428,40 @@ export default function ClientClientProfileScreen({ navigation }) {
                   value={passwordData.confirmPassword}
                   onChangeText={(value) => handlePasswordChange('confirmPassword', value)}
                   placeholder={t('ClientClientProfileScreen', 'confirmNewPassword')}
+                  placeholderTextColor={theme.colors.textLight}
                   secureTextEntry={!showPassword}
                   errorMessage={passwordError}
                   containerStyle={styles.inputContainer}
+                  inputContainerStyle={styles.inputBox}
+                  inputStyle={styles.inputText}
+                  labelStyle={styles.inputLabel}
                 />
                 
                 <View style={styles.buttonRow}>
-                  <Button
+                  <AppButton
                     title={t('ClientClientProfileScreen', 'cancel')}
-                    type="outline"
+                    variant="outline"
                     onPress={() => {
                       setPasswordData({ password: '', confirmPassword: '' });
                       setPasswordError('');
                       setIsChangingPassword(false);
                     }}
-                    containerStyle={styles.buttonContainer}
+                    style={styles.buttonContainer}
                   />
-                  <Button
+                  <AppButton
                     title={t('ClientClientProfileScreen', 'updatePassword')}
                     onPress={updatePassword}
-                    containerStyle={styles.buttonContainer}
+                    style={styles.buttonContainer}
                   />
                 </View>
               </>
             ) : (
-              <Button
+              <AppButton
                 title={t('ClientClientProfileScreen', 'changePassword')}
-                icon={<Icon name="lock" type="font-awesome-5" solid color={theme.colors.textWhite} size={theme.responsiveComponents.icon.medium}  />}
-                iconContainerStyle={styles.buttonIcon}
+                variant="outline"
+                icon={<Icon name="lock" type="font-awesome-5" solid color={theme.colors.primary} size={theme.responsiveComponents.icon.medium} />}
                 onPress={() => setIsChangingPassword(true)}
-                containerStyle={styles.fullButtonContainer}
+                fullWidth
               />
             )}
           </View>
@@ -455,18 +470,17 @@ export default function ClientClientProfileScreen({ navigation }) {
 
           {/* Delete Account Section */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{t('ClientClientProfileScreen', 'dangerZone')}</Text>
-            <Button
-            title={t('ClientClientProfileScreen', 'deleteAccount')}
-            icon={<Icon name="trash-alt" type="font-awesome-5" solid  color={theme.colors.textWhite} size={theme.responsiveComponents.icon.medium} />}
-            buttonStyle={styles.deleteButton}
-            onPress={confirmDeleteAccount}
-           containerStyle={styles.fullButtonContainer}
-           iconContainerStyle={styles.buttonIcon}
-         />
+            <Text style={[styles.sectionTitle, styles.dangerTitle]}>{t('ClientClientProfileScreen', 'dangerZone')}</Text>
+            <AppButton
+              title={t('ClientClientProfileScreen', 'deleteAccount')}
+              variant="danger"
+              icon={<Icon name="trash-alt" type="font-awesome-5" solid color={theme.colors.textWhite} size={theme.responsiveComponents.icon.medium} />}
+              onPress={confirmDeleteAccount}
+              fullWidth
+            />
           </View>
         </Card>
-      </ScrollView>
+      </ScreenContainer>
     </KeyboardAvoidingView>
   );
 }
@@ -482,23 +496,13 @@ const styles = StyleSheet.create({
     padding: theme.spacing.lg,
   },
   
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-  },
   
   card: {
     borderRadius: theme.borderRadius.lg,
     padding: theme.spacing.lg,
-    ...theme.shadows.card,
-  },
-  
-  cardTitle: {
-    fontSize: theme.responsiveTypography.h2.fontSize,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.md,
   },
   
   divider: {
@@ -508,45 +512,57 @@ const styles = StyleSheet.create({
   },
   
   section: {
-    marginBottom: theme.spacing.xl,
-  },
-  
-  sectionTitle: {
-    fontSize: theme.responsiveTypography.h3.fontSize,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text,
-    marginBottom: theme.spacing.lg,
-  },
-  
-  inputContainer: {
     marginBottom: theme.spacing.sm,
   },
   
-  pickerLabel: {
-    fontSize: theme.responsiveTypography.fontSize.md,
+  sectionTitle: {
+    fontSize: theme.responsiveTypography.fontSize.lg,
     fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.textLight,
-    marginLeft: theme.spacing.sm,
+    color: theme.colors.text,
+    marginBottom: theme.spacing.md,
+  },
+  dangerTitle: {
+    color: theme.colors.error,
+  },
+  
+  inputContainer: {
+    marginBottom: theme.spacing.xs,
+  },
+  inputBox: {
+    borderWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: theme.spacing.md,
+    height: theme.responsiveComponents.input.height,
+  },
+  inputText: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+  },
+  inputLabel: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.textSecondary,
     marginBottom: theme.spacing.xs,
   },
   
-  pickerContainer: {
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    borderRadius: theme.borderRadius.md,
-    marginBottom: theme.spacing.xl,
-    marginHorizontal: theme.spacing.sm,
+  pickerLabel: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.xs,
   },
   
   dropdown: {
     height: theme.responsiveComponents.input.height,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderLight,
     borderWidth: 1,
     borderRadius: theme.borderRadius.md,
-    paddingHorizontal: theme.spacing.sm,
-    marginBottom: theme.spacing.xl,
-    marginHorizontal: theme.spacing.sm,
-    backgroundColor: theme.colors.backgroundWhite,
+    paddingHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.lg,
+    backgroundColor: theme.colors.backgroundGray,
   },
   
   placeholderStyle: {
@@ -583,46 +599,36 @@ const styles = StyleSheet.create({
   },
   
   infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    backgroundColor: theme.colors.backgroundGray,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
     marginBottom: theme.spacing.sm,
-    alignItems: 'center',
+    gap: theme.spacing.xs,
   },
   
   infoLabel: {
-    fontSize: theme.responsiveTypography.fontSize.md,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text,
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.textSecondary,
+    textTransform: 'uppercase',
   },
   
   infoValue: {
     fontSize: theme.responsiveTypography.fontSize.md,
-    color: theme.colors.textSecondary,
-    flex: 1,
-    textAlign: 'right',
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text,
   },
   
   buttonRow: {
     flexDirection: screenSize.isXSmall ? 'column' : 'row',
     justifyContent: 'space-between',
     gap: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
   },
   
   buttonContainer: {
-    width: screenSize.isXSmall ? '100%' : '48%',
-  },
-  
-  fullButtonContainer: {
-    width: '100%',
-  },
-  
-  buttonIcon: {
-    marginRight: theme.spacing.xs,
-  },
-  
-  deleteButton: {
-    backgroundColor: theme.colors.error,
-    borderRadius: theme.borderRadius.md,
+    flex: 1,
   },
   dropdownSearchInput: {
   fontSize: theme.responsiveTypography.fontSize.md,

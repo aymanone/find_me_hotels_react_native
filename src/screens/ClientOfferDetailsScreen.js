@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking, Platform } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Linking, Platform } from 'react-native';
 import { Text, Card, Icon } from 'react-native-elements';
 import supabase from '../config/supabase';
 import { MESSAGING_APPS } from '../config/CONSTANTS';
@@ -7,6 +7,7 @@ import { checkUserRole } from '../utils/auth';
 import { showAlert } from "../components/ShowAlert";
 import { theme, commonStyles } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { ScreenContainer, ScreenHeader, LoadingState, EmptyState } from '../components/ui';
 
 const ClientOfferDetailsScreen = ({ route, navigation }) => {
   const { t,language } = useTranslation();
@@ -208,17 +209,17 @@ const appHasLink =(messagingApp) =>{
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary}/>
-      </View>
+      <ScreenContainer>
+        <LoadingState />
+      </ScreenContainer>
     );
   }
 
   if (!offer) {
     return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorText}>{t('ClientOfferDetailsScreen', 'offerNotFound')}</Text>
-      </View>
+      <ScreenContainer>
+        <EmptyState icon="document-text-outline" title={t('ClientOfferDetailsScreen', 'offerNotFound')} />
+      </ScreenContainer>
     );
   }
 
@@ -239,7 +240,8 @@ const appHasLink =(messagingApp) =>{
   const hotelTextDirection = isArabic ? { textAlign: 'right', writingDirection: 'rtl' } : null;
 
   return (
-    <ScrollView style={styles.container}>
+    <ScreenContainer scroll maxWidth={800}>
+      <ScreenHeader title={t('ClientOfferDetailsScreen', 'title')} />
       {/* Link to all offers of this travel request */}
       {!!offer.request_id && (
         <TouchableOpacity
@@ -552,7 +554,7 @@ const appHasLink =(messagingApp) =>{
           </View>
         )}
       </Card>
-    </ScrollView>
+    </ScreenContainer>
   );
 };
 
@@ -562,26 +564,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-  },
-  
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: theme.spacing.xl,
-  },
-  
-  errorText: {
-    fontSize: theme.responsiveTypography.fontSize.md,
-    color: theme.colors.error,
-    textAlign: 'center',
-  },
-  
   card: {
     borderRadius: theme.borderRadius.lg,
     marginBottom: theme.spacing.lg,
@@ -589,15 +571,25 @@ const styles = StyleSheet.create({
   },
   
   sectionHeader: {
-    ...commonStyles.responsiveSectionHeader,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    backgroundColor: theme.colors.backgroundGray,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
   },
   
   sectionTitle: {
-    ...commonStyles.responsiveSectionTitle,
+    flex: 1,
+    fontSize: theme.responsiveTypography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text,
   },
   
   sectionContent: {
-    marginTop: theme.spacing.sm,
+    marginTop: theme.spacing.md,
   },
   
   infoRow: {
@@ -613,14 +605,16 @@ const styles = StyleSheet.create({
   },
   
   label: {
-    fontWeight: theme.typography.fontWeight.bold,
+    fontWeight: theme.typography.fontWeight.medium,
     marginBottom: theme.spacing.xs,
     color: theme.colors.textSecondary,
-    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    textTransform: 'uppercase',
   },
   
   value: {
     fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.text,
   },
   
@@ -639,8 +633,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.md,
     paddingVertical: theme.spacing.md,
     paddingHorizontal: theme.spacing.md,
-    marginHorizontal: 15,
-    marginTop: 15,
+    marginBottom: theme.spacing.md,
   },
   allOffersText: {
     flex: 1,
@@ -679,10 +672,11 @@ const styles = StyleSheet.create({
   hotelItemCard: {
     borderRadius: theme.borderRadius.md,
     marginBottom: theme.spacing.sm,
-    padding: theme.spacing.sm,
+    padding: theme.spacing.md,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
-    backgroundColor: theme.colors.backgroundWhite,
+    backgroundColor: theme.colors.backgroundGray,
+    ...theme.shadows.none,
   },
   hotelDetailRow: {
     flexDirection: 'row',

@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
-import { Text, Card, Divider, Button, Icon, Input, Switch } from 'react-native-elements';
+import { View, StyleSheet } from 'react-native';
+import { Text, Card, Divider, Icon, Input, Switch } from 'react-native-elements';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { validEmail } from '../utils/validation';
 import { showAlert } from "../components/ShowAlert";
-import { theme, responsive } from '../styles//theme';
+import { theme, responsive } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { ScreenContainer, ScreenHeader, AppButton, LoadingState, EmptyState, ProfileHero, Pill } from '../components/ui';
 
 const CompanyAgentProfileScreen = ({ route, navigation }) => {
   const { t,language } = useTranslation();
@@ -269,27 +270,33 @@ const CompanyAgentProfileScreen = ({ route, navigation }) => {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
+      <ScreenContainer>
+        <LoadingState />
+      </ScreenContainer>
     );
   }
 
   if (!agent) {
     return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorText}>{t('CompanyAgentProfileScreen', 'agentNotFound')}</Text>
-        <Button
-          title={t('CompanyAgentProfileScreen', 'goBack')}
-          onPress={() => navigation.goBack()}
-          buttonStyle={styles.backButton}
+      <ScreenContainer>
+        <EmptyState
+          icon="person-outline"
+          title={t('CompanyAgentProfileScreen', 'agentNotFound')}
+          action={
+            <AppButton
+              title={t('CompanyAgentProfileScreen', 'goBack')}
+              onPress={() => navigation.goBack()}
+              fullWidth
+            />
+          }
         />
-      </View>
+      </ScreenContainer>
     );
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScreenContainer scroll maxWidth={760}>
+      <ScreenHeader title={`${agent.first_name} ${agent.second_name}`} />
       {!isPermittedToWork && (
         <Card containerStyle={styles.warningCard}>
           <View style={styles.warningContainer}>
@@ -302,30 +309,26 @@ const CompanyAgentProfileScreen = ({ route, navigation }) => {
       )}
       
       <Card containerStyle={styles.profileCard}>
-        <View style={styles.profileHeader}>
-          <Icon
-            name="person-circle-outline"
-            type="ionicon"
-            size={responsive(70, 80, 80, 80, 80)}
-            color={theme.colors.primary}
-          />
-          <Text style={styles.agentName}>
-            {agent.first_name} {agent.second_name}
-          </Text>
-          
-          <Button
-            icon={<Icon name={isEditing ? "times" : "pencil-alt"} type="font-awesome-5" solid  size={theme.responsiveComponents.icon.medium} color={theme.colors.textWhite} />}
-            title={isEditing ? t('CompanyAgentProfileScreen', 'cancel') : t('CompanyAgentProfileScreen', 'editProfile')}
-            onPress={handleEditButtonPress}
-            buttonStyle={[
-              styles.editButton, 
-              isEditing && { backgroundColor: theme.colors.error },
-              !isPermittedToWork && { backgroundColor: theme.colors.outdated }
-            ]}
-            containerStyle={styles.editButtonContainer}
-            disabled={!isPermittedToWork}
-          />
-        </View>
+        <ProfileHero
+          icon="person-outline"
+          title={`${agent.first_name || ''} ${agent.second_name || ''}`.trim()}
+          subtitle={agent.agent_email || agent.countries?.country_name || t('CompanyAgentProfileScreen', 'notSpecified')}
+          badge={
+            <Pill
+              label={isPermittedToWork ? t('CompanyAgentProfileScreen', 'active') : t('CompanyAgentProfileScreen', 'inactive')}
+              tone={isPermittedToWork ? 'success' : 'danger'}
+            />
+          }
+        />
+        <AppButton
+          icon={<Icon name={isEditing ? "times" : "pencil-alt"} type="font-awesome-5" solid size={theme.responsiveComponents.icon.medium} color={theme.colors.textWhite} />}
+          title={isEditing ? t('CompanyAgentProfileScreen', 'cancel') : t('CompanyAgentProfileScreen', 'editProfile')}
+          variant={isEditing ? 'danger' : 'primary'}
+          onPress={handleEditButtonPress}
+          style={styles.editButtonContainer}
+          fullWidth
+          disabled={!isPermittedToWork}
+        />
 
         <Divider style={styles.divider} />
 
@@ -338,7 +341,9 @@ const CompanyAgentProfileScreen = ({ route, navigation }) => {
                   value={editedAgent.first_name}
                   onChangeText={(text) => setEditedAgent({...editedAgent, first_name: text})}
                   containerStyle={styles.editInput}
+                  inputContainerStyle={styles.inputBox}
                   inputStyle={styles.editInputText}
+                  placeholderTextColor={theme.colors.textLight}
                 />
               </View>
 
@@ -348,7 +353,9 @@ const CompanyAgentProfileScreen = ({ route, navigation }) => {
                   value={editedAgent.second_name}
                   onChangeText={(text) => setEditedAgent({...editedAgent, second_name: text})}
                   containerStyle={styles.editInput}
+                  inputContainerStyle={styles.inputBox}
                   inputStyle={styles.editInputText}
+                  placeholderTextColor={theme.colors.textLight}
                 />
               </View>
 
@@ -359,7 +366,9 @@ const CompanyAgentProfileScreen = ({ route, navigation }) => {
                     value={editedAgent.agent_email}
                     onChangeText={(text) => setEditedAgent({...editedAgent, agent_email: text})}
                     containerStyle={styles.editInput}
+                    inputContainerStyle={styles.inputBox}
                     inputStyle={styles.editInputText}
+                    placeholderTextColor={theme.colors.textLight}
                   />
                 </View>
               )}
@@ -411,12 +420,13 @@ const CompanyAgentProfileScreen = ({ route, navigation }) => {
                 </View>
               </View>
 
-              <Button
+              <AppButton
                 title={t('CompanyAgentProfileScreen', 'saveChanges')}
                 onPress={handleSaveChanges}
-                buttonStyle={styles.saveButton}
                 loading={saving}
                 disabled={saving}
+                fullWidth
+                style={styles.saveButton}
               />
             </>
           ) : (
@@ -485,39 +495,18 @@ const CompanyAgentProfileScreen = ({ route, navigation }) => {
           </View>
         </View>
       </Card>
-    </ScrollView>
+    </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: theme.spacing.xl,
-  },
-  errorText: {
-    fontSize: theme.responsiveTypography.fontSize.lg,
-    marginBottom: theme.spacing.xl,
-    color: theme.colors.error,
-  },
-  backButton: {
-    backgroundColor: theme.colors.primary,
-  },
   warningCard: {
     borderRadius: theme.borderRadius.lg,
-    margin: theme.spacing.sm,
-    padding: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
+    padding: theme.spacing.md,
     backgroundColor: theme.colors.warningLight,
+    borderColor: theme.colors.warningBorder,
+    borderWidth: 1,
   },
   warningContainer: {
     flexDirection: 'row',
@@ -525,75 +514,81 @@ const styles = StyleSheet.create({
   },
   warningText: {
     marginLeft: theme.spacing.sm,
-    fontSize: theme.responsiveTypography.fontSize.md,
+    flex: 1,
+    fontSize: theme.responsiveTypography.fontSize.sm,
     color: theme.colors.warningTitle,
   },
   profileCard: {
     borderRadius: theme.borderRadius.lg,
-    margin: theme.spacing.sm,
-    padding: theme.spacing.sm,
+    marginBottom: theme.spacing.lg,
+    padding: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.md,
   },
   profileHeader: {
     alignItems: 'center',
     marginBottom: theme.spacing.sm,
   },
-  agentName: {
-    fontSize: theme.responsiveTypography.fontSize.xxl,
-    fontWeight: theme.typography.fontWeight.bold,
-    marginTop: theme.spacing.sm,
-    color: theme.colors.text,
-  },
-  editButton: {
-    backgroundColor: theme.colors.primary,
-    width: responsive(130, 150, 150, 150, 150),
-    height: responsive(36, 40, 40, 40, 40),
-    borderRadius: theme.borderRadius.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
-  },
   editButtonContainer: {
-    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.lg,
   },
   divider: {
-    marginVertical: theme.spacing.sm,
+    marginVertical: theme.spacing.lg,
+    backgroundColor: theme.colors.borderLight,
   },
   infoSection: {
-    marginHorizontal: theme.spacing.sm,
+    marginHorizontal: 0,
   },
   infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    backgroundColor: theme.colors.backgroundGray,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
     marginBottom: theme.spacing.sm,
+    gap: theme.spacing.xs,
   },
   editRow: {
     marginBottom: theme.spacing.sm,
   },
   infoLabel: {
-    fontSize: theme.responsiveTypography.fontSize.md,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text,
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.textSecondary,
+    textTransform: 'uppercase',
   },
   infoValue: {
     fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.text,
   },
   editInput: {
     width: '100%',
+    marginTop: theme.spacing.xs,
+  },
+  inputBox: {
+    borderWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundWhite,
+    paddingHorizontal: theme.spacing.md,
+    height: theme.responsiveComponents.input.height,
   },
   editInputText: {
     fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
   },
   dropdownContainer: {
     width: '100%',
-    marginVertical: theme.spacing.xs,
+    marginTop: theme.spacing.xs,
   },
   dropdown: {
     height: theme.responsiveComponents.input.height,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderLight,
     borderWidth: 1,
-    borderRadius: theme.borderRadius.sm,
-    paddingHorizontal: theme.spacing.sm,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: theme.spacing.md,
     backgroundColor: theme.colors.backgroundWhite,
   },
   placeholderStyle: {
@@ -636,36 +631,35 @@ const styles = StyleSheet.create({
     color: theme.colors.error,
   },
   saveButton: {
-    backgroundColor: theme.colors.success,
-    width: '100%',
-    height: responsive(36, 40, 40, 40, 40),
-    borderRadius: theme.borderRadius.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
     marginTop: theme.spacing.sm,
   },
   statsCard: {
     borderRadius: theme.borderRadius.lg,
-    margin: theme.spacing.sm,
-    padding: theme.spacing.sm,
+    marginBottom: theme.spacing.lg,
+    padding: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.md,
   },
   cardTitle: {
-    fontSize: theme.responsiveTypography.fontSize.xl,
+    fontSize: theme.responsiveTypography.fontSize.lg,
     fontWeight: theme.typography.fontWeight.bold,
-    marginBottom: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
     color: theme.colors.text,
   },
   statsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
     flexWrap: 'wrap',
-    marginHorizontal: -responsive(4, 8, 8, 8, 8), //
+    gap: theme.spacing.sm,
   },
   statItem: {
-   alignItems: 'center',
-  minWidth: responsive(80, 100, 100, 100, 100),
-  marginHorizontal: responsive(4, 8, 8, 8, 8),
-  marginVertical: theme.spacing.sm,
+    flexGrow: 1,
+    flexBasis: '28%',
+    alignItems: 'center',
+    paddingVertical: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
   },
   statValue: {
     fontSize: theme.responsiveTypography.statValue.fontSize,
@@ -675,6 +669,7 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: theme.responsiveTypography.statLabel.fontSize,
     color: theme.responsiveTypography.statLabel.color,
+    textAlign: 'center',
   },
 });
 export default CompanyAgentProfileScreen;

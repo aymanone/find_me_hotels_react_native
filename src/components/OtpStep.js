@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Button, Input, Text } from 'react-native-elements';
+import { Input, Text } from 'react-native-elements';
 import supabase from '../config/supabase';
 import { showAlert } from './ShowAlert';
 import { theme } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { AppButton } from './ui';
 
 // Wait before each new code can be requested:
 // 1st code -> wait 60s -> 2nd code -> wait 120s -> 3rd code -> wait 1 hour -> 4th code (and any after) -> 1 hour
@@ -130,33 +131,36 @@ export default function OtpStep({ phone, sendCount, nextSendAt, onResent, onVeri
         autoComplete="sms-otp"
         editable={!tooManyAttempts}
         errorMessage={tooManyAttempts ? t('OtpStep', 'tooManyWrongCodes') : ''}
+        placeholderTextColor={theme.colors.textLight}
+        textAlign="center"
+        inputStyle={styles.codeInput}
+        inputContainerStyle={styles.inputBox}
       />
 
-      <Button
+      <AppButton
         title={t('OtpStep', 'verify')}
         onPress={handleVerify}
         loading={verifying}
         disabled={!canVerify}
-        disabledStyle={styles.disabledButton}
-        disabledTitleStyle={styles.disabledTitle}
+        fullWidth
       />
 
-      <Button
-        type="clear"
+      <AppButton
+        variant="ghost"
         title={canResend ? t('OtpStep', 'resendCode') : `${t('OtpStep', 'resendIn')} ${formatTime(secondsLeft)}`}
         onPress={handleResend}
         loading={resending}
         disabled={!canResend}
-        disabledStyle={styles.disabledButton}
-        disabledTitleStyle={styles.disabledTitle}
-        containerStyle={styles.link}
+        fullWidth
+        style={styles.link}
       />
 
-      <Button
-        type="clear"
+      <AppButton
+        variant="ghost"
         title={t('OtpStep', 'changeNumber')}
         onPress={onChangeNumber}
         disabled={verifying || resending}
+        fullWidth
       />
     </View>
   );
@@ -170,17 +174,29 @@ const styles = StyleSheet.create({
   title: {
     textAlign: 'center',
     marginBottom: theme.spacing.sm,
+    color: theme.colors.text,
   },
   subtitle: {
     textAlign: 'center',
     color: theme.colors.textSecondary,
     marginBottom: theme.spacing.xl,
   },
+  inputBox: {
+    borderWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: theme.spacing.md,
+    height: theme.responsiveComponents.input.height,
+  },
+  codeInput: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: theme.typography.fontWeight.bold,
+    letterSpacing: 4,
+    color: theme.colors.text,
+  },
   link: {
     marginTop: theme.spacing.xs,
   },
-  disabledButton: {
-   backgroundColor: theme.colors.disabled ?? '#D1D5D8', opacity: 0.6 
-   },
-disabledTitle: { color: '#fff' },
 });

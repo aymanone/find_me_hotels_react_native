@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useLanguage } from '../config/localization';
+import { theme } from '../styles/theme';
 
 const LanguageSelector = ({ style }) => {
   const { language, changeLanguage } = useLanguage();
@@ -25,6 +26,7 @@ const LanguageSelector = ({ style }) => {
         valueField="value"
         placeholder="Select Language"
         searchPlaceholder="Search..."
+        placeholderTextColor={theme.colors.textLight}
         value={language}
         onChange={(item) => {
           changeLanguage(item.value);
@@ -36,30 +38,34 @@ const LanguageSelector = ({ style }) => {
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
   },
   dropdown: {
-    height: 50,
-    borderColor: 'gray',
-    borderWidth: 0.5,
-    borderRadius: 8,
-    paddingHorizontal: 8,
+    height: theme.responsiveComponents.input.height,
+    borderColor: theme.colors.borderLight,
+    borderWidth: 1,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: theme.spacing.md,
+    backgroundColor: theme.colors.backgroundGray,
     minWidth: 150,
     width: '100%',
   },
   placeholderStyle: {
-    fontSize: 16,
-     fontWeight: '700',
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.textLight,
+    fontWeight: theme.typography.fontWeight.medium,
   },
   selectedTextStyle: {
-    fontSize: 16,
-      fontWeight: '700',
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+    fontWeight: theme.typography.fontWeight.semibold,
   },
   inputSearchStyle: {
     height: 40,
-    fontSize: 16,
-     fontWeight: '700',
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+    borderRadius: theme.borderRadius.sm,
   },
 });
 

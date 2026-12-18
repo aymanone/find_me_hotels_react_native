@@ -195,6 +195,8 @@ export default function ResetPasswordScreen({ navigation, route }) {
       <View style={styles.languageSelectorContainer}>
         <LanguageSelector />
       </View>
+
+      <View style={styles.card}>
       <Text  style={styles.title}>{t('ResetPasswordScreen', 'title')}</Text>
 
       {mode === 'phone' && !sessionEstablished ? (
@@ -209,6 +211,9 @@ export default function ResetPasswordScreen({ navigation, route }) {
             value={otpCode}
             keyboardType="number-pad"
             disabled={verifyingCode}
+            placeholderTextColor={theme.colors.textLight}
+            inputContainerStyle={styles.inputContainerStyle}
+            inputStyle={styles.inputText}
           />
 
           <Button
@@ -253,6 +258,9 @@ export default function ResetPasswordScreen({ navigation, route }) {
            }}
             errorMessage={passwordError}
             disabled={!sessionEstablished || loading}
+            placeholderTextColor={theme.colors.textLight}
+            inputContainerStyle={styles.inputContainerStyle}
+            inputStyle={styles.inputText}
           />
           
           <Input
@@ -261,6 +269,9 @@ export default function ResetPasswordScreen({ navigation, route }) {
             value={confirmPassword}
             secureTextEntry={!showPassword}
             disabled={!sessionEstablished || loading}
+            placeholderTextColor={theme.colors.textLight}
+            inputContainerStyle={styles.inputContainerStyle}
+            inputStyle={styles.inputText}
           />
           
           <Button
@@ -278,6 +289,7 @@ export default function ResetPasswordScreen({ navigation, route }) {
 />
         </>
       )}
+      </View>
     </View>
   );
 }
@@ -287,9 +299,21 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: theme.spacing.xl,
     justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: theme.colors.background,
   },
-  
+
+  card: {
+    width: '100%',
+    maxWidth: 520,
+    backgroundColor: theme.colors.backgroundWhite,
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    padding: theme.spacing.xl,
+    ...theme.shadows.md,
+  },
+
   languageSelectorContainer: {
     position: 'absolute',
     top: responsive(40, 50, 50, 50, 50),
@@ -298,7 +322,7 @@ const styles = StyleSheet.create({
   },
   
   title: {
-    marginBottom: theme.spacing.xl,
+    marginBottom: theme.spacing.lg,
     textAlign: 'center',
     fontSize: theme.responsiveTypography.h3.fontSize,
     fontWeight: theme.typography.fontWeight.bold,
@@ -312,9 +336,30 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
   },
   
+  inputContainerStyle: {
+    borderBottomWidth: 0,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: theme.spacing.md,
+    height: theme.responsiveComponents.input.height,
+  },
+
+  inputText: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+  },
+
   button: {
-    marginTop: theme.spacing.xl,
+    marginTop: theme.spacing.lg,
     backgroundColor: theme.colors.primary,
     borderRadius: theme.borderRadius.md,
+    height: theme.responsiveComponents.button.height,
+    ...theme.shadows.md,
+  },
+
+  secondaryButton: {
+    marginTop: theme.spacing.xs,
   },
 });

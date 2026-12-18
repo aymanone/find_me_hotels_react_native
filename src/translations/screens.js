@@ -843,7 +843,7 @@ invalidPhone: 'يرجى إدخال رقم هاتف صحيح',
     draftRestored: 'Draft Restored',
     fillDetailsDescription:"Get best Offers",
     tripDetails:"Trip details",
-    guestsAndStay:"Guests and stay",
+    guestsAndStay:"Guests",
     budgetAndNationality:"Budget and nationality",
     additionalNotes: "additional Notes",
     "completePreviousSectionFirst": "Complete previous section first",
@@ -852,7 +852,14 @@ invalidPhone: 'يرجى إدخال رقم هاتف صحيح',
     "dates":"dates",
     "noMeals":"no Meals",
     "budgetForTrip":"Budget for Trip",
-    "privacyReassurance":"Privacy Reassurance",
+   compareAndChoose: 'Compare and choose what suits you',
+nights: 'nights',
+submitDraftQuestion: 'Do you want to submit your saved request now?',
+notNow: 'Not now',
+privacyReassurance: 'Your name and contact details are never shared.',
+yourTrip: 'Your trip',
+stayAndBudget: 'Stay and budget',
+aboutYou: 'About you',
   },
   ar: {
     title: 'طلب سفر جديد',
@@ -960,7 +967,7 @@ invalidPhone: 'يرجى إدخال رقم هاتف صحيح',
     draftRestored: 'تم استعادة المسودة',
     fillDetailsDescription:"أحصل على افضل العروض",
     tripDetails:"تفاصيل الرحلة",
-    guestsAndStay:"الضيوف و اﻻقامة",
+    guestsAndStay:"الضيوف",
     budgetAndNationality:"الميزانية و الجنسية",
     additionalNotes: "ملاحظات",
     "completePreviousSectionFirst": "أكمل القسم السابق أولاً",
@@ -969,7 +976,14 @@ invalidPhone: 'يرجى إدخال رقم هاتف صحيح',
 "dates": "التواريخ",
 "noMeals": "بدون وجبات",
 "budgetForTrip": "ميزانية الرحلة",
-"privacyReassurance": "ضمان الخصوصية",
+compareAndChoose: 'قارن واختر الأنسب لك',
+nights: 'ليالٍ',
+submitDraftQuestion: 'هل تريد إرسال طلبك المحفوظ الآن؟',
+notNow: 'ليس الآن',
+privacyReassurance: 'لا يظهر اسمك وبيانات التواصل للوكالة مطلقا.',
+yourTrip: 'رحلتك',
+stayAndBudget: 'الإقامة والميزانية',
+aboutYou: 'بياناتك',
 
   }
 }
@@ -1913,6 +1927,7 @@ invalidCost: 'يجب أن تكون التكلفة الإجمالية رقمًا 
     
     // UI Labels
     adminProfile: 'Admin Profile',
+    personalInformation: 'Personal Information',
     firstName: 'First Name:',
     lastName: 'Last Name:',
     email: 'Email:',
@@ -1945,6 +1960,7 @@ invalidCost: 'يجب أن تكون التكلفة الإجمالية رقمًا 
     updatePassword: 'تحديث كلمة الم',
       // UI Labels
     adminProfile: 'ملف المدرير الشخصى',
+    personalInformation: 'المعلومات الشخصية',
     firstName: 'اﻻسم اﻻول :',
     lastName: 'اﻻسم اﻻخير :',
     email: 'البريد اﻻلكترونى :',
@@ -2157,6 +2173,8 @@ invalidCost: 'يجب أن تكون التكلفة الإجمالية رقمًا 
   AdminCreateCompanyFormScreen: {
     en: {
       title: 'Create Company',
+      companyDetails: 'Company Details',
+      contactDetails: 'Location & Contact',
       companyName: 'Company Name',
       companyEmail: 'Company Email',
       companyCountry: 'Company Country',
@@ -2202,6 +2220,8 @@ invalidCost: 'يجب أن تكون التكلفة الإجمالية رقمًا 
     },
     ar: {
       title: 'إنشاء شركة',
+      companyDetails: 'بيانات الشركة',
+      contactDetails: 'الموقع والتواصل',
       companyName: 'اسم الشركة',
       companyEmail: 'بريد الشركة الإلكتروني',
       companyCountry: 'بلد الشركة',
@@ -2249,6 +2269,8 @@ invalidCost: 'يجب أن تكون التكلفة الإجمالية رقمًا 
   CompanyCreateAgentFormScreen: {
     en: {
       title: 'Create New Agent',
+      personalDetails: 'Personal Details',
+      workDetails: 'Work Details',
       loading: 'Loading...',
       accessRestricted: 'Access Restricted',
       firstName: 'First Name *',
@@ -2281,6 +2303,8 @@ invalidCost: 'يجب أن تكون التكلفة الإجمالية رقمًا 
     },
     ar: {
       title: 'إنشاء وكيل جديد',
+      personalDetails: 'البيانات الشخصية',
+      workDetails: 'بيانات العمل',
       loading: 'جاري التحميل...',
       accessRestricted: 'الوصول مقيد',
       firstName: 'الاسم الأول *',
@@ -2460,6 +2484,7 @@ invalidCost: 'يجب أن تكون التكلفة الإجمالية رقمًا 
     deleteDenied: 'You do not have permission to delete this company.',
     // UI Labels
     companyProfile: 'Company Profile',
+    companyDetails: 'Company Details',
     companyName: 'Company Name:',
     country: 'Country:',
     headquarter: 'Headquarter:',
@@ -2528,6 +2553,7 @@ invalidCost: 'يجب أن تكون التكلفة الإجمالية رقمًا 
     deleteDenied: 'ليس لديك صلاحية لحذف هذه الشركة.',
     // UI Labels
     companyProfile: 'ملف الشركة',
+    companyDetails: 'تفاصيل الشركة',
     companyName: 'اسم الشركة:',
     country: 'البلد:',
     headquarter: 'المقر الرئيسي:',
@@ -2720,6 +2746,7 @@ CompanyCompanyProfileScreen: {
     
     // Profile Section
     companyProfile: 'Company Profile',
+    companyInformation: 'Company Information',
     companyName: 'Company Name:',
     email: 'Email:',
     country: 'Country:',
@@ -2778,6 +2805,7 @@ CompanyCompanyProfileScreen: {
     
     // Profile Section
     companyProfile: 'الملف الشخصي للشركة',
+    companyInformation: 'معلومات الشركة',
     companyName: 'اسم الشركة:',
     email: 'البريد الإلكتروني:',
     country: 'البلد:',

@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Linking } from 'react-native';
 import { Text, Card, Button, Icon, Divider, Input, Overlay } from 'react-native-elements';
 import supabase from '../config/supabase';
 import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { validPasswordSignup } from '../utils/validation';
 import { showAlert } from "../components/ShowAlert";
-import { theme } from '../styles//theme';
+import { theme } from '../styles/theme';
 import { useTranslation } from '../config/localization';
+import { ScreenContainer, ScreenHeader, AppButton, LoadingState, EmptyState, ProfileHero } from '../components/ui';
 
 const CompanyCompanyProfileScreen = ({ navigation }) => {
   const { t,language } = useTranslation();
@@ -251,51 +252,36 @@ const CompanyCompanyProfileScreen = ({ navigation }) => {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary}  />
-      </View>
+      <ScreenContainer>
+        <LoadingState />
+      </ScreenContainer>
     );
   }
 
   if (!company) {
     return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorText}>
-          {t('CompanyCompanyProfileScreen', 'profileNotFound')}
-        </Text>
-      </View>
+      <ScreenContainer>
+        <EmptyState
+          icon="business-outline"
+          title={t('CompanyCompanyProfileScreen', 'profileNotFound')}
+        />
+      </ScreenContainer>
     );
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScreenContainer scroll maxWidth={760}>
+      <ScreenHeader title={t('CompanyCompanyProfileScreen', 'companyProfile')} />
       <Card containerStyle={styles.card}>
+        <ProfileHero
+          icon="business-outline"
+          title={company.company_name}
+          subtitle={company.company_email}
+        />
         <Text style={styles.sectionTitle}>
-          {t('CompanyCompanyProfileScreen', 'companyProfile')}
+          {t('CompanyCompanyProfileScreen', 'companyInformation')}
         </Text>
         <Divider style={styles.divider} />
-        
-        {/* Company Name */}
-        <View style={styles.infoRow}>
-          <Icon name="business-outline" type="ionicon"  size={theme.spacing.xl} color={theme.colors.primary} />
-          <View style={styles.infoTextContainer}>
-            <Text style={styles.label}>
-              {t('CompanyCompanyProfileScreen', 'companyName')}
-            </Text>
-            <Text style={styles.value}>{company.company_name}</Text>
-          </View>
-        </View>
-        
-        {/* Company Email */}
-        <View style={styles.infoRow}>
-          <Icon name="mail-outline" type="ionicon"  size={theme.spacing.xl} color={theme.colors.primary}/>
-          <View style={styles.infoTextContainer}>
-            <Text style={styles.label}>
-              {t('CompanyCompanyProfileScreen', 'email')}
-            </Text>
-            <Text style={styles.value}>{company.company_email}</Text>
-          </View>
-        </View>
         
         {/* Company Country */}
         {company.countries && (
@@ -347,11 +333,11 @@ const CompanyCompanyProfileScreen = ({ navigation }) => {
         <Divider style={styles.divider} />
         
         {!isChangingPassword ? (
-          <Button
+          <AppButton
             title={t('CompanyCompanyProfileScreen', 'changePassword')}
-            icon={<Icon name="lock-closed-outline" type="ionicon" color={theme.colors.textWhite} size={theme.spacing.xl}  />}
-            buttonStyle={styles.securityButton}
-            iconContainerStyle={styles.buttonIcon}
+            icon={<Icon name="lock-closed-outline" type="ionicon" color={theme.colors.primary} size={theme.spacing.xl} />}
+            variant="outline"
+            fullWidth
             onPress={() => setIsChangingPassword(true)}
           />
         ) : (
@@ -365,15 +351,19 @@ const CompanyCompanyProfileScreen = ({ navigation }) => {
                   value={passwordData.password}
                   onChangeText={(value) => handlePasswordChange('password', value)}
                   placeholder={t('CompanyCompanyProfileScreen', 'enterNewPassword')}
+                  placeholderTextColor={theme.colors.textLight}
                   secureTextEntry={!showPassword}
                   rightIcon={
                     <Icon
                       name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                       type="ionicon"
+                      color={theme.colors.textSecondary}
                       onPress={() => setShowPassword(!showPassword)}
                     />
                   }
                   containerStyle={styles.passwordInput}
+                  inputContainerStyle={styles.inputBox}
+                  inputStyle={styles.inputText}
                 />
               </View>
               
@@ -385,28 +375,29 @@ const CompanyCompanyProfileScreen = ({ navigation }) => {
                   value={passwordData.confirmPassword}
                   onChangeText={(value) => handlePasswordChange('confirmPassword', value)}
                   placeholder={t('CompanyCompanyProfileScreen', 'confirmNewPassword')}
+                  placeholderTextColor={theme.colors.textLight}
                   secureTextEntry={!showPassword}
                   errorMessage={passwordError}
                   containerStyle={styles.passwordInput}
+                  inputContainerStyle={styles.inputBox}
+                  inputStyle={styles.inputText}
                 />
               </View>
               
               <View style={styles.passwordButtonsContainer}>
-                <Button
+                <AppButton
                   title={t('CompanyCompanyProfileScreen', 'cancel')}
-                  type="outline"
-                  buttonStyle={styles.cancelButton}
-                  containerStyle={styles.passwordButtonContainer}
+                  variant="outline"
+                  style={styles.passwordButtonContainer}
                   onPress={() => {
                     setPasswordData({ password: '', confirmPassword: '' });
                     setPasswordError('');
                     setIsChangingPassword(false);
                   }}
                 />
-                <Button
+                <AppButton
                   title={t('CompanyCompanyProfileScreen', 'updatePassword')}
-                  buttonStyle={styles.saveButton}
-                  containerStyle={styles.passwordButtonContainer}
+                  style={styles.passwordButtonContainer}
                   onPress={confirmPasswordChange}
                 />
               </View>
@@ -424,11 +415,11 @@ const CompanyCompanyProfileScreen = ({ navigation }) => {
         <Text style={styles.dangerText}>
           {t('CompanyCompanyProfileScreen', 'deleteAccountWarning')}
         </Text>
-        <Button
+        <AppButton
           title={t('CompanyCompanyProfileScreen', 'deleteAccount')}
-          icon={<Icon name="trash-outline" type="ionicon" color={theme.colors.textWhite} size={theme.spacing.xl}   />}
-          buttonStyle={styles.deleteButton}
-          iconContainerStyle={styles.buttonIcon}
+          variant="danger"
+          icon={<Icon name="trash-outline" type="ionicon" color={theme.colors.textWhite} size={theme.spacing.xl} />}
+          fullWidth
           onPress={handleDeleteAccount}
         />
       </Card>
@@ -463,78 +454,68 @@ const CompanyCompanyProfileScreen = ({ navigation }) => {
           />
         </View>
       </Overlay>
-    </ScrollView>
+    </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: theme.spacing.xl,
-  },
-  errorText: {
-    fontSize: theme.typography.fontSize.md,
-    color: theme.colors.error,
-    textAlign: 'center',
-  },
   card: {
-    borderRadius: theme.borderRadius.md,
+    borderRadius: theme.borderRadius.lg,
     marginBottom: theme.spacing.lg,
+    padding: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     backgroundColor: theme.colors.backgroundWhite,
-    ...theme.shadows.card,
+    ...theme.shadows.md,
   },
   sectionTitle: {
-    fontSize: theme.typography.h3.fontSize,
-    fontWeight: theme.typography.h3.fontWeight,
-    marginBottom: theme.spacing.lg,
-    color: theme.typography.h3.color,
+    fontSize: theme.typography.h4.fontSize,
+    fontWeight: theme.typography.h4.fontWeight,
+    marginBottom: theme.spacing.md,
+    color: theme.colors.text,
   },
   divider: {
     marginBottom: theme.spacing.lg,
-    backgroundColor: theme.colors.border,
+    backgroundColor: theme.colors.borderLight,
   },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: theme.spacing.lg,
+    backgroundColor: theme.colors.backgroundGray,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
   },
   infoTextContainer: {
     marginLeft: theme.spacing.md,
     flex: 1,
   },
   label: {
-    fontSize: theme.typography.fontSize.md,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.labelText,
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.textSecondary,
+    textTransform: 'uppercase',
   },
   value: {
-    fontSize: theme.typography.fontSize.md,
+    fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
     color: theme.colors.text,
+    marginTop: 2,
   },
   linkValue: {
-    fontSize: theme.typography.fontSize.md,
+    fontSize: theme.responsiveTypography.fontSize.md,
     color: theme.colors.primary,
     textDecorationLine: 'underline',
+    marginTop: 2,
   },
   dangerCard: {
-    borderRadius: theme.borderRadius.md,
+    borderRadius: theme.borderRadius.lg,
     marginBottom: theme.spacing.lg,
-    borderColor: theme.colors.dangerCard,
+    padding: theme.spacing.lg,
+    borderColor: theme.colors.errorLight,
     borderWidth: 1,
     backgroundColor: theme.colors.backgroundWhite,
-    ...theme.shadows.card,
+    ...theme.shadows.md,
   },
   dangerTitle: {
     fontSize: theme.typography.dangerTitle.fontSize,
@@ -559,19 +540,32 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.md,
   },
   inputContainer: {
-    marginBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
   },
   inputLabel: {
-    fontSize: theme.typography.fontSize.md,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.labelText,
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.medium,
+    color: theme.colors.textSecondary,
     marginBottom: theme.spacing.xs,
   },
   passwordInputContainer: {
-    marginBottom: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
   },
   passwordInput: {
     paddingHorizontal: 0,
+  },
+  inputBox: {
+    borderWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.backgroundGray,
+    paddingHorizontal: theme.spacing.md,
+    height: theme.responsiveComponents.input.height,
+  },
+  inputText: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
   },
   passwordButtonsContainer: {
     flexDirection: 'row',
