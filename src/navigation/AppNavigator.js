@@ -129,10 +129,15 @@ const createTabScreenOptions = () => (route) => ({
   tabBarStyle: {
     backgroundColor: theme.colors.tabBarBackground,
     borderTopColor: theme.colors.borderLight,
-    paddingTop: responsive(4, 6, 6, 6, 6),
+  },
+  tabBarIconStyle: {
+    // Leave room for the label in the default tab bar height so it isn't
+    // squeezed/clipped when icon and label are stacked on small screens.
+    height: 24,
   },
   tabBarLabelStyle: {
     fontSize: theme.typography.fontSize.xs,
+    lineHeight: 14,
     fontWeight: theme.typography.fontWeight.semibold,
   },
   tabBarHideOnKeyboard: true,

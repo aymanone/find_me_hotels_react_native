@@ -251,9 +251,12 @@ useEffect(() => {
 
   // Always points to the latest handleSubmit, so the alert button submits the current form
   const handleSubmitRef = useRef(null);
+  const draftPromptShownRef = useRef(false);
 
   const offerDraftSubmit = async () => {
-    
+    if (draftPromptShownRef.current) return;
+    draftPromptShownRef.current = true;
+
     showAlert(
       t('TravelRequestForm', 'draftRestored'),
       t('TravelRequestForm', 'submitDraftQuestion'),
@@ -712,6 +715,8 @@ useEffect(() => {
     placeholderStyle: styles.placeholderStyle,
     selectedTextStyle: styles.selectedTextStyle,
     inputSearchStyle: styles.dropdownSearchInput,
+    // Prevent the list from snapping back to the selected item while scrolling
+    autoScroll: false,
   };
   const rowIcon = name => (
     <Icon type="font-awesome-5" name={name} size={responsive(16)} color={theme.colors.primaryDark}
@@ -948,7 +953,9 @@ useEffect(() => {
         onAuthSuccess={() => {
           setShowAuthModal(false);
           setIsAuthenticated(true);
-          offerDraftSubmit();
+          // The pending draft is prompted once by the mounted form after the
+          // navigator switches to the signed-in app; prompting here too would
+          // stack a duplicate alert from the screen being unmounted.
         }}
       />
     </KeyboardAvoidingView>

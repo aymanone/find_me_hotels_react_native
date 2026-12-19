@@ -116,7 +116,7 @@ const CompanyAgentProfileScreen = ({ route, navigation }) => {
             rejectedOffers,
             viewedOffers,
             notViewedOffers,
-            contactedOffers:0
+            contactedOffers,
           });
         }else{
           // If agent hasn't signed up yet, set all stats to 0
@@ -294,6 +294,8 @@ const CompanyAgentProfileScreen = ({ route, navigation }) => {
     );
   }
 
+  const isAgentActive = agent.permitted_to_work !== false;
+
   return (
     <ScreenContainer scroll maxWidth={760}>
       <ScreenHeader title={`${agent.first_name} ${agent.second_name}`} />
@@ -315,8 +317,8 @@ const CompanyAgentProfileScreen = ({ route, navigation }) => {
           subtitle={agent.agent_email || agent.countries?.country_name || t('CompanyAgentProfileScreen', 'notSpecified')}
           badge={
             <Pill
-              label={isPermittedToWork ? t('CompanyAgentProfileScreen', 'active') : t('CompanyAgentProfileScreen', 'inactive')}
-              tone={isPermittedToWork ? 'success' : 'danger'}
+              label={isAgentActive ? t('CompanyAgentProfileScreen', 'active') : t('CompanyAgentProfileScreen', 'inactive')}
+              tone={isAgentActive ? 'success' : 'danger'}
             />
           }
         />

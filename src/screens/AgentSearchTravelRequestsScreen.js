@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, Platform, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ScrollView, Platform, Dimensions } from 'react-native';
 import { Button , Icon} from '../components/rne';
 import { Dropdown } from 'react-native-element-dropdown';
 import { checkUserRole, getCurrentUser } from '../utils/auth';
@@ -24,6 +24,13 @@ const getNumColumns = () => {
 
 const getDuration = (r) =>
   Math.ceil((new Date(r.end_date) - new Date(r.start_date)) / (1000 * 60 * 60 * 24)) || 0;
+
+// The dropdown list is rendered inside a Modal, but React context still makes its
+// FlatList think it is nested inside the screen's FlatList, so the library swaps
+// its ScrollView for a plain View and the list becomes non-scrollable. Force a
+// real ScrollView so long lists (countries, sort fields) can scroll.
+const dropdownScrollComponent = (props) => <ScrollView {...props} />;
+const dropdownListProps = { renderScrollComponent: dropdownScrollComponent };
 const AgentSearchTravelRequestsScreen = () => {
   const navigation = useNavigation();
   const { t, language } = useTranslation();
@@ -498,6 +505,8 @@ const AgentSearchTravelRequestsScreen = () => {
             valueField="value"
             placeholder={t('AgentSearchTravelRequestsScreen', 'requestType')}
             value={requestOption}
+            autoScroll={false}
+            flatListProps={dropdownListProps}
             onChange={item => setRequestOption(item.value)}
           />
 
@@ -511,6 +520,8 @@ const AgentSearchTravelRequestsScreen = () => {
             search
             inputSearchStyle={commonStyles.inputSearchStyle}
             maxHeight={300}
+            autoScroll={false}
+            flatListProps={dropdownListProps}
             onChange={item => setSelectedCountry(item.value)}
           />
 
@@ -537,6 +548,8 @@ const AgentSearchTravelRequestsScreen = () => {
           valueField="value"
           placeholder={t('AgentSearchTravelRequestsScreen', 'selectSearchType')}
           value={searchType}
+          autoScroll={false}
+          flatListProps={dropdownListProps}
           onChange={item => setSearchType(item.value)}
         />
       </View>
@@ -550,6 +563,8 @@ const AgentSearchTravelRequestsScreen = () => {
             valueField="value"
             placeholder={t('AgentSearchTravelRequestsScreen', 'sortBy')}
             value={sortField}
+            autoScroll={false}
+            flatListProps={dropdownListProps}
             onChange={item => {
               setSortField(item.value);
               setTimeout(handleSort, 100);
@@ -563,6 +578,8 @@ const AgentSearchTravelRequestsScreen = () => {
             valueField="value"
             placeholder={t('AgentSearchTravelRequestsScreen', 'sortOrder')}
             value={sortOption}
+            autoScroll={false}
+            flatListProps={dropdownListProps}
             onChange={item => {
               setSortOption(item.value);
               setTimeout(handleSort, 100);
