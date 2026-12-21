@@ -1,7 +1,7 @@
 // Internal RNE 3.4.3-compatible primitives.
 // Mirrors the structure and default styling of RNE 3.4.3
-// using only React Native core + react-native-vector-icons (no theme layer).
-// Explicit style props always win over defaults.
+// using only React Native core + react-native-vector-icons.
+// Colors come from src/styles/theme.js; explicit style props always win.
 
 import React, { forwardRef, useImperativeHandle, useRef } from 'react';
 import {
@@ -19,31 +19,32 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import { theme } from '../styles/theme';
 
-// RNE 3.4.3 default theme colors
+// RNE default color keys mapped to the app theme.
+const { colors: themeColors } = theme;
+
 const colors = {
-  primary: '#2089dc',
-  secondary: '#ca71eb',
-  white: '#ffffff',
-  black: '#242424',
-  grey0: '#393e42',
-  grey1: '#43484d',
-  grey2: '#5e6977',
-  grey3: '#86939e',
-  grey4: '#bdc6cf',
-  grey5: '#e1e8ee',
-  greyOutline: '#bbb',
-  searchBg: '#303337',
-  success: '#52c41a',
-  error: '#ff190c',
-  warning: '#faad14',
-  disabled: 'hsl(208, 8%, 90%)',
-  divider:
-    StyleSheet.hairlineWidth < 1 ? '#bcbbc1' : 'rgba(0, 0, 0, 0.12)',
+  primary: themeColors.primary,
+  secondary: themeColors.secondary,
+  white: themeColors.surface,
+  black: themeColors.text,
+  grey0: themeColors.text,
+  grey1: themeColors.text,
+  grey2: themeColors.textSecondary,
+  grey3: themeColors.textSecondary,
+  grey4: themeColors.borderDark,
+  grey5: themeColors.border,
+  greyOutline: themeColors.borderDark,
+  searchBg: themeColors.text,
+  success: themeColors.success,
+  error: themeColors.error,
+  warning: themeColors.warning,
+  disabled: themeColors.disabled,
+  divider: themeColors.border,
 };
 
-// RNE's darken(0.3) applied to the disabled color
-const disabledDark = 'hsl(208, 8%, 63%)';
+const disabledDark = themeColors.disabledText;
 
 // RNE's normalizeText helper (moderateScale with factor 0.25)
 const { width: windowWidth, height: windowHeight } = Dimensions.get('window');
@@ -367,7 +368,7 @@ export const Badge = ({
             justifyContent: 'center',
             backgroundColor: colors[status] || status,
             borderWidth: StyleSheet.hairlineWidth,
-            borderColor: '#fff',
+            borderColor: themeColors.onPrimary,
           },
           !element && styles.badgeMini,
           badgeStyle && badgeStyle,
@@ -413,7 +414,7 @@ export const Button = ({
 
   const titleStyle = StyleSheet.flatten([
     {
-      color: type === 'solid' ? 'white' : colors.primary,
+      color: type === 'solid' ? themeColors.onPrimary : colors.primary,
     },
     styles.buttonTitle,
     passedTitleStyle,
@@ -426,7 +427,7 @@ export const Button = ({
     ...otherLoadingProps
   } = passedLoadingProps || {};
   const loadingProps = {
-    color: type === 'solid' ? 'white' : colors.primary,
+    color: type === 'solid' ? themeColors.onPrimary : colors.primary,
     size: 'small',
     ...otherLoadingProps,
   };
@@ -817,14 +818,14 @@ export const SearchBar = forwardRef((props, ref) => {
         {
           borderTopWidth: 1,
           borderBottomWidth: 1,
-          borderBottomColor: '#000',
-          borderTopColor: '#000',
+          borderBottomColor: themeColors.text,
+          borderTopColor: themeColors.text,
           padding: 8,
           backgroundColor: colors.grey0,
         },
         lightTheme && {
-          borderTopColor: '#e1e1e1',
-          borderBottomColor: '#e1e1e1',
+          borderTopColor: themeColors.border,
+          borderBottomColor: themeColors.border,
           backgroundColor: colors.grey5,
         },
         containerStyle,
@@ -907,7 +908,7 @@ const CheckBoxIcon = ({
   uncheckedIcon = 'square-o',
   iconType,
   checkedColor = colors.primary,
-  uncheckedColor = '#bfbfbf',
+  uncheckedColor = themeColors.disabledText,
 }) => {
   if (checked && React.isValidElement(checkedIcon)) {
     return checkedIcon;
@@ -1174,7 +1175,7 @@ export const ButtonGroup = ({
                           }),
                         },
                         textStyle && textStyle,
-                        isSelected && { color: '#fff' },
+                        isSelected && { color: themeColors.onPrimary },
                         isSelected && selectedTextStyle,
                         isDisabled && { color: disabledDark },
                         isDisabled && disabledTextStyle,
@@ -1204,7 +1205,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   iconDisabled: {
-    backgroundColor: '#D1D5D8',
+    backgroundColor: themeColors.borderDark,
   },
   bold: {
     ...Platform.select({
@@ -1238,7 +1239,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 12,
-    color: 'white',
+    color: themeColors.onPrimary,
     paddingHorizontal: 4,
   },
   badgeMini: {
@@ -1281,7 +1282,7 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   raised: {
-    backgroundColor: '#fff',
+    backgroundColor: themeColors.surface,
     overflow: 'visible',
     ...Platform.select({
       android: { elevation: 4 },
@@ -1318,7 +1319,7 @@ const styles = StyleSheet.create({
     height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, .4)',
+    backgroundColor: themeColors.overlay,
   },
   overlayContainer: {
     flex: 1,
@@ -1326,7 +1327,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   overlayContent: {
-    backgroundColor: 'white',
+    backgroundColor: themeColors.surface,
     borderRadius: 3,
     padding: 10,
     ...Platform.select({
@@ -1369,18 +1370,18 @@ const styles = StyleSheet.create({
   checkboxContainerHasTitle: {
     borderWidth: 1,
     borderRadius: 3,
-    backgroundColor: '#fafafa',
-    borderColor: '#ededed',
+    backgroundColor: themeColors.surfaceAlt,
+    borderColor: themeColors.borderLight,
   },
   buttonGroupContainer: {
     marginHorizontal: 10,
     marginVertical: 5,
-    borderColor: '#e3e3e3',
+    borderColor: themeColors.border,
     borderWidth: 1,
     flexDirection: 'row',
     borderRadius: 3,
     overflow: 'hidden',
-    backgroundColor: '#fff',
+    backgroundColor: themeColors.surface,
     height: 40,
   },
   buttonGroupVerticalContainer: {
