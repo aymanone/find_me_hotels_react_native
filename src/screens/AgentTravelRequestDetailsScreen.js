@@ -1,31 +1,62 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, Share } from 'react-native';
-import { Text, Button, Icon, Card, Input } from '../components/rne';
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  Share,
+  useWindowDimensions,
+} from 'react-native';
+import { Text, Button, Icon, Input } from '../components/rne';
 import { Dropdown } from 'react-native-element-dropdown';
 import supabase from '../config/supabase';
 import { MAXIMUM_OFFERS, MAXIMUM_HOTELS } from '../config/CONSTANTS';
 
-import { checkUserRole } from '../utils/auth';
-import { getCurrentUser, signOut } from '../utils/auth';
+import { checkUserRole, getCurrentUser, signOut } from '../utils/auth';
 import { inDateReq } from '../utils/dateUtils';
-import { showAlert } from "../components/ShowAlert";
-import { theme, commonStyles, screenSize} from '../styles/theme';
+import { showAlert } from '../components/ShowAlert';
+import { theme, commonStyles, breakpoints } from '../styles/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '../config/localization';
-import { ScreenContainer, ScreenHeader, LoadingState } from '../components/ui';
+import { ScreenContainer, LoadingState } from '../components/ui';
 
+const TRANSLATION_KEY = 'AgentTravelRequestDetailsScreen';
+
+/**
+ * Redesigned agent travel request details screen.
+ *
+ * Layout follows the mobile mock:
+ *  1. Travel request summary (destination + dates + quick chips, expandable details)
+ *  2. Added hotels list
+ *  3. Add / edit hotel form (collapsed by default)
+ *  4. Offer summary (computed cost / rating / hotel count) + submit
+ *
+ * This file is intentionally NOT wired into the navigators yet.
+ */
 const AgentTravelRequestDetailsScreen = ({ route, navigation }) => {
-  const { t,language } = useTranslation();
-  const { requestId, offerId } = route.params; // Added offerId parameter
+  const { t, language } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const { requestId, offerId } = route.params;
+  const { width: windowWidth } = useWindowDimensions();
+
+  const isRTL = language === 'ar';
+  const isCompact = windowWidth < breakpoints.sm;
+  const summaryStacked = windowWidth < breakpoints.lg;
+  const isLargeScreen = windowWidth >= breakpoints.lg;
+  const hotelColumns = isLargeScreen ? 2 : 1;
+  const hotelCardWidth = hotelColumns === 2 ? '48.5%' : '100%';
+
   const [loading, setLoading] = useState(true);
   const [request, setRequest] = useState(null);
-  const [user, setUser] = useState(null);
   const [requestSectionCollapsed, setRequestSectionCollapsed] = useState(true);
   const [offerHotels, setOfferHotels] = useState([]);
   const [isPermittedToWork, setIsPermittedToWork] = useState(true);
-  const [isEditMode, setIsEditMode] = useState(false); // Track if we're editing
-  const [existingOffer, setExistingOffer] = useState(null); // Store existing offer
-  
-  // Form fields for new hotel
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [existingOffer, setExistingOffer] = useState(null);
+
+  // Form fields for new / edited hotel
   const [hotelName, setHotelName] = useState('');
   const [hotelAddress, setHotelAddress] = useState('');
   const [hotelRooms, setHotelRooms] = useState('');
@@ -36,50 +67,53 @@ const AgentTravelRequestDetailsScreen = ({ route, navigation }) => {
   const [selectedMeals, setSelectedMeals] = useState({
     breakfast: false,
     lunch: false,
-    dinner: false
+    dinner: false,
   });
+
   const [addHotelSectionCollapsed, setAddHotelSectionCollapsed] = useState(true);
-  const [hotelsSectionCollapsed,setHotelsSectionCollapsed]= useState(false);
-  const [offerSummaryCollapsed, setOfferSummaryCollapsed] = useState(false);
-  const [editingHotelIndex, setEditingHotelIndex] = useState(-1); // Track which hotel is being edited
+  const [hotelsSectionCollapsed, setHotelsSectionCollapsed] = useState(true);
+  const [editingHotelIndex, setEditingHotelIndex] = useState(-1);
   const [submitting, setSubmitting] = useState(false);
+
   const scrollRef = useRef(null);
   const formY = useRef(0);
-  
+
   // Rating dropdown data
   const ratingData = Array.from({ length: 8 }, (_, i) => ({
-    label: t('AgentTravelRequestDetailsScreen', 'starsLabel', { count: i }),
-    value: i
+    label: t(TRANSLATION_KEY, 'starsLabel', { count: i }),
+    value: i,
   }));
-  
+
+  // Labels in the translations keep a trailing colon; detail labels don't need it.
+  const plainLabel = (key) =>
+    t(TRANSLATION_KEY, key).replace(/[:：]\s*$/, '');
+
+  const textAlignStyle = isRTL ? styles.textRight : styles.textLeft;
+
   const checkAgentStatus = async () => {
     try {
-      // Check if user is an agent
       const isUserAgent = await checkUserRole('agent');
-      //setIsAgent(isUserAgent);
-      
+
       if (!isUserAgent) {
         showAlert(
-          t('AgentTravelRequestDetailsScreen', 'accessDenied'), 
-          t('AgentTravelRequestDetailsScreen', 'accessDeniedMessage')
+          t(TRANSLATION_KEY, 'accessDenied'),
+          t(TRANSLATION_KEY, 'accessDeniedMessage')
         );
         navigation.goBack();
         return false;
       }
-      
-      // Check if agent is permitted to work
-      const user  = await getCurrentUser();
-      if (user?.app_metadata?.permitted_to_work === false) {
+
+      const currentUser = await getCurrentUser();
+      if (currentUser?.app_metadata?.permitted_to_work === false) {
         setIsPermittedToWork(false);
-        // We don't navigate away, just disable offer functionality
       }
-      
+
       return true;
     } catch (error) {
       console.error('Error checking agent status:', error);
       showAlert(
-        t('AgentTravelRequestDetailsScreen', 'error'), 
-        t('AgentTravelRequestDetailsScreen', 'failedToVerifyPermissions')
+        t(TRANSLATION_KEY, 'error'),
+        t(TRANSLATION_KEY, 'failedToVerifyPermissions')
       );
       navigation.goBack();
       return false;
@@ -89,75 +123,72 @@ const AgentTravelRequestDetailsScreen = ({ route, navigation }) => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-       // Reset state when component mounts or dependencies change
-       setOfferHotels([]);
-       setExistingOffer(null);
-        // First check if user is an agent with proper permissions
+        setOfferHotels([]);
+        setExistingOffer(null);
+
         const isValidAgent = await checkAgentStatus();
         if (!isValidAgent) return;
-        
-        // Get current user
-        const user= await getCurrentUser();
-        if(!user) {
+
+        const currentUser = await getCurrentUser();
+        if (!currentUser) {
           showAlert(
-            t('AgentTravelRequestDetailsScreen', 'error'), 
-            t('AgentTravelRequestDetailsScreen', 'userNotFound')
+            t(TRANSLATION_KEY, 'error'),
+            t(TRANSLATION_KEY, 'userNotFound')
           );
           await signOut(navigation);
           return;
         }
-        
-        // Check if we're in edit mode
+
         if (offerId) {
           setIsEditMode(true);
-          
-          // Fetch existing offer
+
           const { data: offerData, error: offerError } = await supabase
             .from('offers')
             .select('*')
             .eq('id', offerId)
             .single();
-            
+
           if (offerError) throw offerError;
-          
+
           setExistingOffer(offerData);
           setOfferHotels(offerData.hotels || []);
-        } else{
-          // check if there's an offer even when we don't have 
-          // an offerId
-          const {data:offerData,error:offerError} = await supabase.from('offers')
-          .select('*')
-          .eq('agent_id', user.id)
-          .eq('request_id',requestId)
-          .single();
-          if (!offerError && offerData?.id){
-            console.log(existingOffer);
-             setIsEditMode(true);
-             setExistingOffer(offerData);
-             setOfferHotels(offerData.hotels || []);
+        } else {
+          const { data: offerData, error: offerError } = await supabase
+            .from('offers')
+            .select('*')
+            .eq('agent_id', currentUser.id)
+            .eq('request_id', requestId)
+            .single();
+
+          if (!offerError && offerData?.id) {
+            setIsEditMode(true);
+            setExistingOffer(offerData);
+            setOfferHotels(offerData.hotels || []);
           }
         }
-        
-        // Get request details
+
         const { data, error } = await supabase
           .from('travel_requests_agent')
           .select('*')
           .eq('id', requestId)
           .single();
-          
+
         if (error) throw error;
-        
+
         setRequest(data);
       } catch (error) {
         console.error('Error fetching data:', error);
         showAlert(
-          t('AgentTravelRequestDetailsScreen', 'error'), 
-          t('AgentTravelRequestDetailsScreen', 'failedToLoadProfileData'),
+          t(TRANSLATION_KEY, 'error'),
+          t(TRANSLATION_KEY, 'failedToLoadProfileData'),
           [
-            { text: t('AgentTravelRequestDetailsScreen', 'tryAgain'), onPress: () => {
-              setTimeout(() => fetchData(), 100);
-            } },
-            { text: t('AgentTravelRequestDetailsScreen', 'cancel'), style: 'cancel' }
+            {
+              text: t(TRANSLATION_KEY, 'tryAgain'),
+              onPress: () => {
+                setTimeout(() => fetchData(), 100);
+              },
+            },
+            { text: t(TRANSLATION_KEY, 'cancel'), style: 'cancel' },
           ]
         );
         return;
@@ -165,69 +196,73 @@ const AgentTravelRequestDetailsScreen = ({ route, navigation }) => {
         setLoading(false);
       }
     };
-    
-    fetchData();
-  }, [requestId, offerId,navigation]);
 
-  const toggleRequestSection = () => {
-    setRequestSectionCollapsed(!requestSectionCollapsed);
-  };
-  
-  const toggleHotelsSection = () => {
-    setHotelsSectionCollapsed(!hotelsSectionCollapsed);
-  };
-  const toggleOfferSummarySection = () => {
-  setOfferSummaryCollapsed(!offerSummaryCollapsed);
-};
+    fetchData();
+  }, [requestId, offerId, navigation]);
+
+  const toggleRequestSection = () =>
+    setRequestSectionCollapsed((prev) => !prev);
+  const toggleHotelsSection = () => setHotelsSectionCollapsed((prev) => !prev);
+
   const formatDate = (timestamptz) => {
-  if (!timestamptz) return t('AgentTravelRequestDetailsScreen', 'notAvailable');
-  return new Date(timestamptz).toLocaleDateString('en-US', {
-        month: '2-digit',
-        day: 'numeric', 
-        year: 'numeric'
-      });
-};
+    if (!timestamptz) return t(TRANSLATION_KEY, 'notAvailable');
+    return new Date(timestamptz).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  };
+
   const shareRequest = async () => {
-  if (!request) return;
-  
-  try {
-     const requestUrl = `https://alghorfa.net/travel-request/${requestId}`;
-     const simpleText = `${t('AgentTravelRequestDetailsScreen', 'travelRequestLabel')} ${request.country_name}, ${request.area_name}
-${t('AgentTravelRequestDetailsScreen', 'travelers')}: ${request.adults} ${t('AgentTravelRequestDetailsScreen', 'adults')}${request.children?.length > 0 ? `, ${request.children.length} ${t('AgentTravelRequestDetailsScreen', 'children')}` : ''}
-${t('AgentTravelRequestDetailsScreen', 'budgetLabel')} $${request.min_budget} - $${request.max_budget}
+    if (!request) return;
+
+    try {
+      const requestUrl = `https://alghorfa.net/travel-request/${requestId}`;
+      const simpleText = `${t(TRANSLATION_KEY, 'travelRequestLabel')} ${
+        request.country_name
+      }, ${request.area_name}
+${t(TRANSLATION_KEY, 'travelers')} ${request.adults} ${t(
+        TRANSLATION_KEY,
+        'adults'
+      )}${request.children?.length > 0
+          ? `, ${request.children.length} ${t(TRANSLATION_KEY, 'children')}`
+          : ''}
+${t(TRANSLATION_KEY, 'budgetLabel')} $${request.min_budget} - $${
+        request.max_budget
+      }
 
 ${requestUrl}`;
 
+      if (Platform.OS === 'ios' || Platform.OS === 'android') {
+        await Share.share({
+          message: simpleText,
+          title: t(TRANSLATION_KEY, 'travelRequestTitle'),
+          url: requestUrl,
+        });
+      } else if (Platform.OS === 'web' && navigator.share) {
+        await navigator.share({
+          title: t(TRANSLATION_KEY, 'travelRequestTitle'),
+          text: simpleText,
+          url: requestUrl,
+        });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(simpleText);
+        showAlert(
+          t(TRANSLATION_KEY, 'success'),
+          t(TRANSLATION_KEY, 'requestCopiedToClipboard')
+        );
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        console.error('Error sharing:', error);
+        showAlert(
+          t(TRANSLATION_KEY, 'error'),
+          t(TRANSLATION_KEY, 'failedToShareRequest')
+        );
+      }
+    }
+  };
 
-    if (Platform.OS === 'ios' || Platform.OS === 'android') {
-      await Share.share({
-        message: simpleText,
-        title: t('AgentTravelRequestDetailsScreen', 'travelRequestTitle'),
-        url: requestUrl,
-      });
-    } else if (Platform.OS === 'web' && navigator.share) {
-      await navigator.share({
-        title: t('AgentTravelRequestDetailsScreen', 'travelRequestTitle'),
-        text: simpleText,
-        url: requestUrl,
-      });
-    } else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(simpleText);
-      showAlert(
-        t('AgentTravelRequestDetailsScreen', 'success'), 
-        t('AgentTravelRequestDetailsScreen', 'requestCopiedToClipboard')
-      );
-    }
-  } catch (error) {
-    if (error.name !== 'AbortError') {
-      console.error('Error sharing:', error);
-      showAlert(
-        t('AgentTravelRequestDetailsScreen', 'error'), 
-        t('AgentTravelRequestDetailsScreen', 'failedToShareRequest')
-      );
-    }
-  }
-};
   const startEditingHotel = (index) => {
     const hotel = offerHotels[index];
     setHotelName(hotel.name);
@@ -237,22 +272,19 @@ ${requestUrl}`;
     setHotelRating(hotel.rating);
     setHotelCost(Math.round(hotel.cost).toString());
     setHotelNotes(hotel.notes || '');
-    
-    // Set meals
-    const meals = {
-      breakfast: hotel.meals.includes('breakfast'),
-      lunch: hotel.meals.includes('lunch'),
-      dinner: hotel.meals.includes('dinner')
-    };
-    setSelectedMeals(meals);
-    
+
+    setSelectedMeals({
+      breakfast: (hotel.meals || []).includes('breakfast'),
+      lunch: (hotel.meals || []).includes('lunch'),
+      dinner: (hotel.meals || []).includes('dinner'),
+    });
+
     setEditingHotelIndex(index);
     setAddHotelSectionCollapsed(false);
     scrollRef.current?.scrollTo({ y: formY.current, animated: true });
   };
 
-  const cancelEditingHotel = () => {
-    // Reset form
+  const resetHotelForm = () => {
     setHotelName('');
     setHotelAddress('');
     setHotelRooms('');
@@ -263,122 +295,99 @@ ${requestUrl}`;
     setSelectedMeals({
       breakfast: false,
       lunch: false,
-      dinner: false
+      dinner: false,
     });
+  };
+
+  const cancelEditingHotel = () => {
+    resetHotelForm();
     setEditingHotelIndex(-1);
     setAddHotelSectionCollapsed(true);
   };
+
   const validateHotelForm = () => {
-  if (!hotelName.trim() || !hotelAddress.trim() || !hotelRoomType.trim() || hotelRating === null ) {
-    return t('AgentTravelRequestDetailsScreen', 'fillAllRequiredFields');
-  }
- 
-  if (!/^\d+$/.test(hotelRooms.trim()) || parseInt(hotelRooms, 10) < 1) {
-    return t('AgentTravelRequestDetailsScreen', 'invalidRooms');
-  }
-  
-  if (!/^\d+$/.test(hotelCost.trim()) || parseInt(hotelCost, 10) < 1) {
-    return t('AgentTravelRequestDetailsScreen', 'invalidCost');
-  }
-  return null;
-};
-  const updateHotel = () => {
-    // Validate inputs
-   const validationError = validateHotelForm();
-if (validationError) {
-  showAlert(t('AgentTravelRequestDetailsScreen', 'missingInformation'), validationError);
-  return;
-}
-    
-    // Create meals array
+    if (
+      !hotelName.trim() ||
+      !hotelAddress.trim() ||
+      !hotelRoomType.trim() ||
+      hotelRating === null
+    ) {
+      return t(TRANSLATION_KEY, 'fillAllRequiredFields');
+    }
+
+    if (!/^\d+$/.test(hotelRooms.trim()) || parseInt(hotelRooms, 10) < 1) {
+      return t(TRANSLATION_KEY, 'invalidRooms');
+    }
+
+    if (!/^\d+$/.test(hotelCost.trim()) || parseInt(hotelCost, 10) < 1) {
+      return t(TRANSLATION_KEY, 'invalidCost');
+    }
+
+    return null;
+  };
+
+  const buildHotelFromForm = () => {
     const meals = [];
     if (selectedMeals.breakfast) meals.push('breakfast');
     if (selectedMeals.lunch) meals.push('lunch');
     if (selectedMeals.dinner) meals.push('dinner');
-    
-    // Create updated hotel object
-    const updatedHotel = {
+
+    return {
       name: hotelName.trim(),
       address: hotelAddress.trim(),
-      rooms: parseInt(hotelRooms,10),
+      rooms: parseInt(hotelRooms, 10),
       room_type: hotelRoomType.trim(),
       rating: hotelRating,
-      meals: meals,
+      meals,
       notes: hotelNotes,
-      cost: parseInt(hotelCost,10)
+      cost: parseInt(hotelCost, 10),
     };
-    
-    // Update hotels array
+  };
+
+  const updateHotel = () => {
+    const validationError = validateHotelForm();
+    if (validationError) {
+      showAlert(t(TRANSLATION_KEY, 'missingInformation'), validationError);
+      return;
+    }
+
     const updatedHotels = [...offerHotels];
-    updatedHotels[editingHotelIndex] = updatedHotel;
+    updatedHotels[editingHotelIndex] = buildHotelFromForm();
     setOfferHotels(updatedHotels);
-    
-    // Reset form and exit edit mode
+    setHotelsSectionCollapsed(false);
     cancelEditingHotel();
   };
 
   const addHotel = () => {
     if (offerHotels.length >= MAXIMUM_HOTELS) {
       showAlert(
-        t('AgentTravelRequestDetailsScreen', 'limitReached'),
-        t('AgentTravelRequestDetailsScreen', 'limitReachedMessage', { maxHotels: MAXIMUM_HOTELS })
+        t(TRANSLATION_KEY, 'limitReached'),
+        t(TRANSLATION_KEY, 'limitReachedMessage', {
+          maxHotels: MAXIMUM_HOTELS,
+        })
       );
       return;
     }
-    
-    // Validate inputs
-     const validationError = validateHotelForm();
-if (validationError) {
-  showAlert(t('AgentTravelRequestDetailsScreen', 'missingInformation'), validationError);
-  return;
-}
-    
-    // Create meals array
-    const meals = [];
-    if (selectedMeals.breakfast) meals.push('breakfast');
-    if (selectedMeals.lunch) meals.push('lunch');
-    if (selectedMeals.dinner) meals.push('dinner');
-    
-    // Create new hotel object
-    const newHotel = {
-      name: hotelName.trim(),
-      address: hotelAddress.trim(),
-      rooms: parseInt(hotelRooms,10),
-      room_type: hotelRoomType.trim(),
-      rating: hotelRating,
-      meals: meals,
-      notes: hotelNotes,
-      cost: parseInt(hotelCost,10)
-    };
-    
-    // Add to hotels array
-    setOfferHotels([...offerHotels, newHotel]);
-    
-    // Reset form
-    setHotelName('');
-    setHotelAddress('');
-    setHotelRooms('');
-    setHotelRoomType('');
-    setHotelRating(null);
-    setHotelCost('');
-    setHotelNotes('');
-    setSelectedMeals({
-      breakfast: false,
-      lunch: false,
-      dinner: false
-    });
-      setAddHotelSectionCollapsed(true);
+
+    const validationError = validateHotelForm();
+    if (validationError) {
+      showAlert(t(TRANSLATION_KEY, 'missingInformation'), validationError);
+      return;
+    }
+
+    setOfferHotels([...offerHotels, buildHotelFromForm()]);
+    setHotelsSectionCollapsed(false);
+    resetHotelForm();
+    setAddHotelSectionCollapsed(true);
   };
 
   const deleteHotel = (hotelIndex) => {
     const updatedHotels = offerHotels.filter((_, index) => index !== hotelIndex);
     setOfferHotels(updatedHotels);
-    
-    // If we were editing this hotel, cancel the edit
+
     if (editingHotelIndex === hotelIndex) {
       cancelEditingHotel();
     } else if (editingHotelIndex > hotelIndex) {
-      // Adjust editing index if necessary
       setEditingHotelIndex(editingHotelIndex - 1);
     }
   };
@@ -386,52 +395,51 @@ if (validationError) {
   const makeOffer = async () => {
     if (offerHotels.length === 0) {
       showAlert(
-        t('AgentTravelRequestDetailsScreen', 'noHotels'), 
-        t('AgentTravelRequestDetailsScreen', 'addAtLeastOneHotel')
+        t(TRANSLATION_KEY, 'noHotels'),
+        t(TRANSLATION_KEY, 'addAtLeastOneHotel')
       );
       return;
     }
-    
+
     try {
       setSubmitting(true);
-      // Calculate min and max cost
-      const costs = offerHotels.map(hotel => hotel.cost);
+
+      const costs = offerHotels.map((hotel) => hotel.cost);
       const minCost = Math.min(...costs);
       const maxCost = Math.max(...costs);
+
+     const ratings = offerHotels.map((hotel) => hotel.rating);
+     const minRating = Math.min(...ratings);
+     const maxRating = Math.max(...ratings);
       
-      // Calculate min and max rating
-      const ratings = offerHotels.map(hotel => hotel.rating);
-      const minRating = Math.min(...ratings);
-      const maxRating = Math.max(...ratings);
-      
-      const user= await getCurrentUser();
-      if(!user) {
+      const currentUser = await getCurrentUser();
+      if (!currentUser) {
         showAlert(
-          t('AgentTravelRequestDetailsScreen', 'error'), 
-          t('AgentTravelRequestDetailsScreen', 'userNotFound')
+          t(TRANSLATION_KEY, 'error'),
+          t(TRANSLATION_KEY, 'userNotFound')
         );
         await signOut(navigation);
         return;
       }
-      if(user?.app_metadata?.permitted_to_work === false) {
-        showAlert(
-          t('AgentTravelRequestDetailsScreen', 'accessDenied'), 
-          t('AgentTravelRequestDetailsScreen', 'accessDeniedOffer')
-        );
-        return;
 
-      }
-      if(! inDateReq(request)) {
+      if (currentUser?.app_metadata?.permitted_to_work === false) {
         showAlert(
-          t('AgentTravelRequestDetailsScreen', 'requestOutdated'), 
-          t('AgentTravelRequestDetailsScreen', 'requestNoLongerValid')
+          t(TRANSLATION_KEY, 'accessDenied'),
+          t(TRANSLATION_KEY, 'accessDeniedOffer')
         );
         return;
       }
+
+      if (!inDateReq(request)) {
+        showAlert(
+          t(TRANSLATION_KEY, 'requestOutdated'),
+          t(TRANSLATION_KEY, 'requestNoLongerValid')
+        );
+        return;
+      }
+
       if (isEditMode && existingOffer) {
-        // Update existing offer
-        
-        const { data, error } = await supabase
+        const { error } = await supabase
           .from('offers')
           .update({
             min_cost: minCost,
@@ -440,52 +448,56 @@ if (validationError) {
             max_rating: maxRating,
             num_of_hotels: offerHotels.length,
             hotels: offerHotels,
-            new_update:true,
+            new_update: true,
             updated_at: new Date().toISOString(),
-            start_date: request.start_date ? new Date(request.start_date).toISOString() : null,
-            end_date: request.end_date ? new Date(request.end_date).toISOString() : null,
+            start_date: request.start_date
+              ? new Date(request.start_date).toISOString()
+              : null,
+            end_date: request.end_date
+              ? new Date(request.end_date).toISOString()
+              : null,
           })
           .eq('id', existingOffer.id);
-        
+
         if (error) throw error;
-        
+
         showAlert(
-          t('AgentTravelRequestDetailsScreen', 'success'), 
-          t('AgentTravelRequestDetailsScreen', 'offerUpdatedSuccessfully'),
-          [{ text: t('AgentTravelRequestDetailsScreen', 'ok'), onPress: () => navigation.goBack() }]
+          t(TRANSLATION_KEY, 'success'),
+          t(TRANSLATION_KEY, 'offerUpdatedSuccessfully'),
+          [{ text: t(TRANSLATION_KEY, 'ok'), onPress: () => navigation.goBack() }]
         );
       } else {
-        // Insert new offer into database
-        const { data, error } = await supabase
-          .from('offers')
-          .insert({
-            min_cost: minCost,
-            max_cost: maxCost,
-            min_rating: minRating,
-            max_rating: maxRating,
-            num_of_hotels: offerHotels.length,
-            hotels: offerHotels,
-            agent_id: user.id,
-            request_id: requestId,
-            request_creator: request.creator_id,
-            start_date: request.start_date ? new Date(request.start_date).toISOString() : null,
-            end_date: request.end_date ? new Date(request.end_date).toISOString() : null,
-  
-          });
-        
+        const { error } = await supabase.from('offers').insert({
+          min_cost: minCost,
+          max_cost: maxCost,
+          min_rating: minRating,
+          max_rating: maxRating,
+          num_of_hotels: offerHotels.length,
+          hotels: offerHotels,
+          agent_id: currentUser.id,
+          request_id: requestId,
+          request_creator: request.creator_id,
+          start_date: request.start_date
+            ? new Date(request.start_date).toISOString()
+            : null,
+          end_date: request.end_date
+            ? new Date(request.end_date).toISOString()
+            : null,
+        });
+
         if (error) throw error;
-        
+
         showAlert(
-          t('AgentTravelRequestDetailsScreen', 'success'), 
-          t('AgentTravelRequestDetailsScreen', 'offerSubmittedSuccessfully'),
-          [{ text: t('AgentTravelRequestDetailsScreen', 'ok'), onPress: () => navigation.navigate('Home') }]
+          t(TRANSLATION_KEY, 'success'),
+          t(TRANSLATION_KEY, 'offerSubmittedSuccessfully'),
+          [{ text: t(TRANSLATION_KEY, 'ok'), onPress: () => navigation.navigate('Home') }]
         );
       }
     } catch (error) {
       console.error('Error making offer:', error);
       showAlert(
-        t('AgentTravelRequestDetailsScreen', 'error'), 
-        t('AgentTravelRequestDetailsScreen', 'failedToSubmitOffer')
+        t(TRANSLATION_KEY, 'error'),
+        t(TRANSLATION_KEY, 'failedToSubmitOffer')
       );
     } finally {
       setSubmitting(false);
@@ -500,431 +512,730 @@ if (validationError) {
     );
   }
 
-  // Calculate min and max costs if hotels exist
-  const costs = offerHotels.map(hotel => hotel.cost);
+  // Calculated summary values
+  const costs = offerHotels.map((hotel) => hotel.cost);
   const minCost = costs.length > 0 ? Math.min(...costs) : 0;
   const maxCost = costs.length > 0 ? Math.max(...costs) : 0;
-  
-  // Calculate min and max ratings if hotels exist
-  const ratings = offerHotels.map(hotel => hotel.rating);
+
+  const ratings = offerHotels.map((hotel) => hotel.rating);
   const minRating = ratings.length > 0 ? Math.min(...ratings) : 0;
   const maxRating = ratings.length > 0 ? Math.max(...ratings) : 0;
+  const ratingText =
+  minRating === maxRating ? `${maxRating}` : `${minRating} – ${maxRating}`;
 
-  const userCanMakeOffer = user?.app_metadata?.permitted_to_work !== false && 
-                          (isEditMode || request?.offers_number < MAXIMUM_OFFERS)
-                          && (request && inDateReq(request));
+  const userCanMakeOffer =
+    isPermittedToWork &&
+    (isEditMode || request?.offers_number < MAXIMUM_OFFERS) &&
+    request &&
+    inDateReq(request);
 
-  // Shared props so every text field looks and aligns the same
+  const destinationTitle = request
+    ? [request.country_name, request.area_name].filter(Boolean).join(', ')
+    : '';
+  const dateRange = request
+    ? `${formatDate(request.start_date)} – ${formatDate(request.end_date)}`
+    : '';
+  const childrenAges = request?.children || [];
+  const requestMeals = request?.meals || [];
+
   const inputProps = {
     containerStyle: styles.fieldContainer,
     inputContainerStyle: styles.fieldBox,
-    inputStyle: commonStyles.inputStyle,
-    labelStyle: styles.fieldLabel,
+    inputStyle: [commonStyles.inputStyle, textAlignStyle, styles.inputShrink],
+    labelStyle: [styles.fieldLabel, textAlignStyle],
     renderErrorMessage: false,
   };
-  
 
   return (
-    <KeyboardAvoidingView 
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 40}
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 40}
     >
       <ScrollView
         ref={scrollRef}
         style={styles.container}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingTop: Math.max(insets.top, theme.spacing.md),
+            paddingBottom: theme.spacing.huge + insets.bottom,
+          },
+        ]}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader title={t('AgentTravelRequestDetailsScreen', 'travelRequestTitle')} />
-        {/* Request Section */}
-        <Card containerStyle={styles.card}>
-          <View style={styles.sectionHeader}>
-          <TouchableOpacity 
-            style={[styles.sectionHeader, styles.headerTitleContainer]} 
-            onPress={toggleRequestSection}
-          >
-            <Text style={styles.sectionTitle}>{t('AgentTravelRequestDetailsScreen', 'requestDetails')}</Text>
-            <Icon 
-              name={requestSectionCollapsed ? 'chevron-down' : 'chevron-up'} 
-              type="font-awesome-5"
-              solid
-              size={theme.responsiveComponents.icon.medium}
-              color={theme.colors.primary}
-            />
-          </TouchableOpacity>
-          {(Platform.OS !== 'web' || true) && (
-    <TouchableOpacity 
-      style={styles.shareIconContainer}
-      onPress={shareRequest}
-    >
-     <Icon 
-  name="share-social-outline" 
-  type="ionicon" 
-  color={theme.colors.primary} 
-  size={theme.responsiveComponents.icon.large}
-/>
-        </TouchableOpacity>
-  )}
-          </View>
-          {!requestSectionCollapsed && request && (
-            <View style={styles.sectionContent}>
-              {/* Destination */}
-              <View style={styles.infoRow}>
-                <View style={styles.infoColumn}>
-                  <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'destination')}</Text>
-                  <Text style={styles.valueText}>{request.country_name} , {request.area_name}</Text>
-                </View>
-              </View>
-             {/* Travel Dates */}
-          <View style={styles.infoRow}>
-         <View style={styles.infoColumn}>
-         <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'startDate')}</Text>
-             <Text style={styles.valueText}>{formatDate(request.start_date)}</Text>
-            </View>
-         <View style={styles.infoColumn}>
-        <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'endDate')}</Text>
-         <Text style={styles.valueText}>{formatDate(request.end_date)}</Text>
-          </View>
-         </View>
-              {/* Travelers */}
-              <View style={styles.infoRow}>
-                <View style={styles.fullWidth}>
-                  <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'travelers')}</Text>
-                  <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'adults')} {request.adults}</Text>
-                {request.children && request.children.length > 0 ? (
-              <View>
-                    <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'children')} {request.children.length}</Text>
-                 <View style={styles.childrenAges}>
-                <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'ages')} {request.children.join(', ')} {t('AgentTravelRequestDetailsScreen', 'years')}</Text>
-              </View>
-          </View>
-        ) : (
-            <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'noChildren')}</Text>
-            )
-             }
-                </View>
-                {/* travelers nationality */}
-              </View>
-              <View style={styles.infoRow}>
-                <View style={styles.fullWidth}>
-                  <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'nationality')}</Text>
-                  <Text style={styles.valueText}>{request.travelers_nationality_name}</Text>
-                </View>
-              </View>
-              {/* Hotels Info */}
-              <View style={styles.infoRow}>
-                <View style={styles.fullWidth}>
-                  <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'hotelInformation')}</Text>
-                  <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'rating')} {request.hotel_rating} {t('AgentTravelRequestDetailsScreen', 'stars')}</Text>
-                  <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'rooms')} {request.rooms} {t('AgentTravelRequestDetailsScreen', 'roomsUnit')}</Text>
-                  <Text style={styles.valueText}>{t('AgentTravelRequestDetailsScreen', 'meals')} {request.meals?.length ? request.meals.map((m) => t('AgentTravelRequestDetailsScreen', m)).join(', ') : t('AgentTravelRequestDetailsScreen', 'none')}</Text>
-                </View>
-              </View>
-              
-              {/* Budget */}
-              <View style={styles.infoRow}>
-                <View style={styles.infoColumn}>
-                  <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'minBudget')}</Text>
-                  <Text style={styles.valueText}>${request.min_budget}</Text>
-                </View>
-                <View style={styles.infoColumn}>
-                  <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'maxBudget')}</Text>
-                  <Text style={styles.valueText}>${request.max_budget}</Text>
-                </View>
-              </View>
-              
-              {/* Notes */}
-              <View style={styles.infoRow}>
-                <View style={styles.fullWidth}>
-                  <Text style={styles.label}>{t('AgentTravelRequestDetailsScreen', 'notes')}</Text>
-                  <View style={styles.notesContainer}>
-                    <Text style={[styles.valueText, styles.notesText]}>{request.notes || t('AgentTravelRequestDetailsScreen', 'noNotesProvided')}</Text>
+        {/* ------------------------------------------------------------------ */}
+        {/* 1. TRAVEL REQUEST                                                  */}
+        {/* ------------------------------------------------------------------ */}
+        {request && (
+          <View style={styles.section}>
+            <View style={styles.card}>
+              <View style={styles.requestHero}>
+                <View style={[styles.heroRow, isRTL && styles.rowReverse]}>
+                  <View style={styles.heroTextBox}>
+                    <Text
+                      style={[
+                        styles.heroTitle,
+                        textAlignStyle,
+                        styles.wrappable,
+                      ]}
+                    >
+                      {destinationTitle}
+                    </Text>
+                  </View>
+
+                  <View
+                    style={[styles.heroActions, isRTL && styles.rowReverse]}
+                  >
+                    <TouchableOpacity
+                      style={styles.heroActionButton}
+                      onPress={shareRequest}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(TRANSLATION_KEY, 'shareRequest')}
+                      activeOpacity={0.7}
+                    >
+                      <Icon
+                        name="share-social-outline"
+                        type="ionicon"
+                        size={theme.responsiveComponents.icon.medium}
+                        color={theme.colors.primary}
+                      />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[
+                        styles.detailsButton,
+                        !requestSectionCollapsed && styles.detailsButtonOpen,
+                        isRTL && styles.rowReverse,
+                      ]}
+                      onPress={toggleRequestSection}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(TRANSLATION_KEY, 'details')}
+                      activeOpacity={0.7}
+                    >
+                      <Text
+                        style={[
+                          styles.detailsButtonText,
+                          !requestSectionCollapsed &&
+                            styles.detailsButtonTextOpen,
+                        ]}
+                      >
+                        {t(TRANSLATION_KEY, 'details')}
+                      </Text>
+                      <Icon
+                        name={
+                          requestSectionCollapsed
+                            ? 'chevron-down'
+                            : 'chevron-up'
+                        }
+                        type="ionicon"
+                        size={theme.responsiveComponents.icon.small}
+                        color={
+                          requestSectionCollapsed
+                            ? theme.colors.primaryDark
+                            : theme.colors.textWhite
+                        }
+                      />
+                    </TouchableOpacity>
                   </View>
                 </View>
+
+                <View style={[styles.dateRow, isRTL && styles.rowReverse]}>
+                  <Icon
+                    name="calendar-outline"
+                    type="ionicon"
+                    size={theme.responsiveComponents.icon.small}
+                    color={theme.colors.primary}
+                  />
+                  <Text style={[styles.heroDates, styles.ltrText]}>
+                    {dateRange}
+                  </Text>
+                </View>
+
+                {/* Quick chips */}
+                <View style={[styles.chipsRow, isRTL && styles.rowReverse]}>
+                  <View style={[styles.chip, styles.chipAdults]}>
+                    <Text style={[styles.chipText, styles.chipAdultsText]}>
+                      {t(TRANSLATION_KEY, 'adultsCount', {
+                        count: request.adults,
+                      })}
+                    </Text>
+                  </View>
+
+                  {childrenAges.length > 0 && (
+                    <View style={[styles.chip, styles.chipChildren]}>
+                      <Text style={[styles.chipText, styles.chipChildrenText]}>
+                        {t(TRANSLATION_KEY, 'childrenCount', {
+                          count: childrenAges.length,
+                        })}
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={[styles.chip, styles.chipBudget]}>
+                    <Text style={[styles.chipText, styles.chipBudgetText]}>
+                      {`$${request.min_budget} – $${request.max_budget}`}
+                    </Text>
+                  </View>
+
+                  <View style={[styles.chip, styles.chipRating]}>
+                    <Text style={[styles.chipText, styles.chipRatingText]}>
+                      {`${request.hotel_rating ?? '-'} ${t(
+                        TRANSLATION_KEY,
+                        'stars'
+                      )} ★`}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              {/* Collapsible details */}
+              {!requestSectionCollapsed && (
+                <View style={styles.detailsBody}>
+                  {/* Nationality */}
+                  <View style={styles.detailBlock}>
+                    <Text style={[styles.detailLabel, textAlignStyle]}>
+                      {plainLabel('nationality')}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.detailValue,
+                        textAlignStyle,
+                        styles.wrappable,
+                      ]}
+                    >
+                      {request.travelers_nationality_name ||
+                        t(TRANSLATION_KEY, 'notAvailable')}
+                    </Text>
+                  </View>
+
+                  {/* Children ages */}
+                  <View style={styles.detailBlock}>
+                    <Text style={[styles.detailLabel, textAlignStyle]}>
+                      {t(TRANSLATION_KEY, 'childrenAges')}
+                    </Text>
+                    {childrenAges.length > 0 ? (
+                      <Text
+                        style={[
+                          styles.detailValue,
+                          styles.ltrText,
+                          styles.wrappable,
+                        ]}
+                      >
+                        {childrenAges.join(', ')}
+                      </Text>
+                    ) : (
+                      <Text style={[styles.mutedText, textAlignStyle]}>
+                        {t(TRANSLATION_KEY, 'noChildren')}
+                      </Text>
+                    )}
+                  </View>
+
+                  {/* Requested hotel details: rooms + meals (rating is a chip) */}
+                  <View style={styles.detailBlock}>
+                    <Text style={[styles.detailLabel, textAlignStyle]}>
+                      {t(TRANSLATION_KEY, 'hotelDetailsRequested')}
+                    </Text>
+                    <Text
+                      style={[styles.detailValue, textAlignStyle, styles.wrappable]}
+                    >
+                      {`${request.rooms ?? '-'} ${t(
+                        TRANSLATION_KEY,
+                        'roomsUnit'
+                      )}`}
+                    </Text>
+
+                    <View style={styles.mealsBlock}>
+                      <Text style={[styles.detailSubLabel, textAlignStyle]}>
+                        {`${plainLabel('meals')}:`}
+                      </Text>
+                      {requestMeals.length > 0 ? (
+                        <View
+                          style={[styles.mealsWrap, isRTL && styles.rowReverse]}
+                        >
+                          {requestMeals.map((meal) => (
+                            <View key={meal} style={styles.mealTag}>
+                              <Text style={styles.mealTagText}>
+                                {t(TRANSLATION_KEY, meal)}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      ) : (
+                        <Text style={[styles.mutedText, textAlignStyle]}>
+                          {t(TRANSLATION_KEY, 'none')}
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+
+                  {/* Notes */}
+                  <View style={[styles.detailBlock, styles.detailBlockLast]}>
+                    <Text style={[styles.detailLabel, textAlignStyle]}>
+                      {plainLabel('notes')}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.notesText,
+                        textAlignStyle,
+                        styles.wrappable,
+                      ]}
+                    >
+                      {request.notes ||
+                        t(TRANSLATION_KEY, 'noNotesProvided')}
+                    </Text>
+                  </View>
+                </View>
+              )}
+            </View>
+          </View>
+        )}
+
+        {/* Warnings */}
+        {!isEditMode &&
+          request &&
+          inDateReq(request) &&
+          request?.offers_number >= MAXIMUM_OFFERS && (
+            <View style={styles.section}>
+              <View style={styles.warningCard}>
+                <Text style={styles.warningText}>
+                  {t(TRANSLATION_KEY, 'maximumOffersReached', {
+                    maxOffers: MAXIMUM_OFFERS,
+                  })}
+                </Text>
               </View>
             </View>
           )}
-        </Card>
-        
-        {/* Warning Section */}
-        {!isEditMode && request && inDateReq(request) && request?.offers_number >= MAXIMUM_OFFERS && (
-          <Card containerStyle={styles.warningCard}>
-            <Text style={styles.warningText}>
-              {t('AgentTravelRequestDetailsScreen', 'maximumOffersReached', { maxOffers: MAXIMUM_OFFERS })}
-            </Text>
-          </Card>
-        )}
-        
-        {/* Not Permitted Warning */}
+
         {!isPermittedToWork && (
-          <Card containerStyle={styles.warningCard}>
-            <Text style={styles.warningText}>
-              {t('AgentTravelRequestDetailsScreen', 'notPermittedToWork')}
-            </Text>
-          </Card>
+          <View style={styles.section}>
+            <View style={styles.warningCard}>
+              <Text style={styles.warningText}>
+                {t(TRANSLATION_KEY, 'notPermittedToWork')}
+              </Text>
+            </View>
+          </View>
         )}
-         {/* Request Dates Passed Warning */}
+
         {request && !inDateReq(request) && (
-          <Card containerStyle={styles.warningCard}>
-            <Text style={styles.warningText}>
-              {t('AgentTravelRequestDetailsScreen', 'requestDatesPassed')}
-            </Text>
-          </Card>
-        )}
-        
-        {/* Offer Summary Section */}
-        {offerHotels.length > 0 && (
-          <Card containerStyle={styles.card}>
-            <TouchableOpacity 
-              style={styles.sectionHeader} 
-              onPress={toggleOfferSummarySection}
-            >
-              <Text style={styles.sectionTitle}>{t('AgentTravelRequestDetailsScreen', 'offerSummary')}</Text>
-              <Icon 
-                name={offerSummaryCollapsed ? 'chevron-down' : 'chevron-up'} 
-                type="font-awesome-5"
-                solid
-                size={theme.responsiveComponents.icon.medium}
-                color={theme.colors.primary}
-              />
-            </TouchableOpacity>
-
-            {offerSummaryCollapsed ? (
-              <Text style={styles.summaryOneLiner}>
-                {t('AgentTravelRequestDetailsScreen', 'numberOfHotels')}: {offerHotels.length} · ${minCost} – ${maxCost}
+          <View style={styles.section}>
+            <View style={styles.warningCard}>
+              <Text style={styles.warningText}>
+                {t(TRANSLATION_KEY, 'requestDatesPassed')}
               </Text>
-            ) : (
-              <View style={styles.sectionContent}>
-                               {existingOffer && (
-                  <View style={styles.summaryDates}>
-                    <Icon
-                      name="calendar-outline"
-                      type="ionicon"
-                      size={theme.responsiveComponents.icon.small}
-                      color={theme.colors.primary}
-                    />
-                    <Text style={styles.summaryDatesText}>
-                      {formatDate(existingOffer.start_date)} – {formatDate(existingOffer.end_date)}
-                    </Text>
-                  </View>
-                )}
-
-                <View style={styles.statsRow}>
-                  <View style={styles.statTile}>
-                    <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>${minCost}</Text>
-                    <Text style={styles.statLabel}>{t('AgentTravelRequestDetailsScreen', 'minCost')}</Text>
-                  </View>
-                  <View style={styles.statTile}>
-                    <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>${maxCost}</Text>
-                    <Text style={styles.statLabel}>{t('AgentTravelRequestDetailsScreen', 'maxCost')}</Text>
-                  </View>
-                  <View style={styles.statTile}>
-                    <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-                      {minRating} {t('AgentTravelRequestDetailsScreen', 'stars')}
-                    </Text>
-                    <Text style={styles.statLabel}>{t('AgentTravelRequestDetailsScreen', 'minRating')}</Text>
-                  </View>
-                  <View style={styles.statTile}>
-                    <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-                      {maxRating} {t('AgentTravelRequestDetailsScreen', 'stars')}
-                    </Text>
-                    <Text style={styles.statLabel}>{t('AgentTravelRequestDetailsScreen', 'maxRating')}</Text>
-                  </View>
-                  <View style={styles.statTile}>
-                    <Text style={styles.statValue}>{offerHotels.length}</Text>
-                    <Text style={styles.statLabel}>{t('AgentTravelRequestDetailsScreen', 'numberOfHotels')}</Text>
-                  </View>
-                </View>
-              </View>
-            )}
-
-            {userCanMakeOffer && (
-              <>
-                <View style={commonStyles.divider} />
-                <Button
-                  title={isEditMode ? t('AgentTravelRequestDetailsScreen', 'updateOffer') : t('AgentTravelRequestDetailsScreen', 'makeOffer')}
-                  onPress={makeOffer}
-                  loading={submitting}
-                  disabled={submitting}
-                  icon={{
-                    name: 'checkmark-circle-outline',
-                    type: 'ionicon',
-                    size: theme.responsiveComponents.icon.medium,
-                    color: theme.colors.textWhite,
-                  }}
-                  buttonStyle={styles.makeOfferButton}
-                  titleStyle={styles.makeOfferTitle}
-                  disabledStyle={styles.makeOfferDisabled}
-                />
-              </>
-            )}
-          </Card>
+            </View>
+          </View>
         )}
 
-        {/* Hotels Section */}
-        {offerHotels.length > 0 && (
-          <Card containerStyle={styles.card}>
-            <TouchableOpacity 
-              style={styles.sectionHeader} 
+        {/* ------------------------------------------------------------------ */}
+        {/* 2. ADDED HOTELS                                                    */}
+        {/* ------------------------------------------------------------------ */}
+        <View style={styles.section}>
+          <View style={styles.card}>
+            <TouchableOpacity
+              style={[styles.sectionHeaderRow, isRTL && styles.rowReverse]}
               onPress={toggleHotelsSection}
+              activeOpacity={0.7}
             >
-              <Text style={styles.sectionTitle}>
-                {isEditMode ? t('AgentTravelRequestDetailsScreen', 'currentHotelsInOffer') : t('AgentTravelRequestDetailsScreen', 'addedHotels')}
-              </Text>
-              <Icon 
-                name={hotelsSectionCollapsed ? 'chevron-down' : 'chevron-up'} 
-                 type="font-awesome-5"
-                 solid
-                size={theme.responsiveComponents.icon.medium}
-                color={theme.colors.primary}
-              />
-            </TouchableOpacity>
-
-            {!hotelsSectionCollapsed && offerHotels.map((hotel, index) => (
               <View
-                key={index}
                 style={[
-                  styles.hotelItemCard,
-                  index === editingHotelIndex && styles.hotelItemCardEditing,
+                  styles.sectionHeaderLeft,
+                  isRTL && styles.rowReverse,
                 ]}
               >
-                               <View style={styles.hotelHeader}>
-                  <Text style={styles.hotelName}>{hotel.name}</Text>
-                  {userCanMakeOffer && (
-                    <View style={styles.hotelActions}>
-                      <TouchableOpacity onPress={() => startEditingHotel(index)} style={styles.iconButton}>
-                        <Icon name="pencil" type="ionicon" color={theme.colors.primary} size={theme.responsiveComponents.icon.medium} />
-                      </TouchableOpacity>
-                      <TouchableOpacity onPress={() => deleteHotel(index)} style={styles.iconButton}>
-                        <Icon name="trash-outline" type="ionicon" color={theme.colors.error} size={theme.responsiveComponents.icon.medium} />
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
-
-                <View style={styles.hotelDetailRow}>
-                  <Icon name="cash-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.success} />
-                  <Text style={[styles.hotelDetailText, styles.hotelCostText]}>${hotel.cost}</Text>
-                </View>
-
-                               <View style={styles.hotelDetailRow}>
-                  <Icon name="star" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.warning} />
-                  <Text style={styles.hotelDetailText}>
-                    {hotel.rating} {t('AgentTravelRequestDetailsScreen', 'stars')} · {hotel.rooms} {hotel.rooms === 1 ? t('AgentTravelRequestDetailsScreen', 'room') : t('AgentTravelRequestDetailsScreen', 'roomsUnit')}
+                <Text
+                  style={[
+                    styles.sectionTitle,
+                    textAlignStyle,
+                    styles.wrappable,
+                  ]}
+                >
+                  {isEditMode
+                    ? t(TRANSLATION_KEY, 'currentHotelsInOffer')
+                    : t(TRANSLATION_KEY, 'addedHotels')}
+                </Text>
+                <View style={styles.countBadge}>
+                  <Text style={styles.countBadgeText}>
+                    {`${offerHotels.length}/${MAXIMUM_HOTELS}`}
                   </Text>
                 </View>
+              </View>
 
-                <View style={styles.hotelDetailRow}>
-                  <Icon name="location-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.primary} />
-                  <Text style={styles.hotelDetailText}>{hotel.address}</Text>
-                </View>
+              <Icon
+                name={hotelsSectionCollapsed ? 'chevron-down' : 'chevron-up'}
+                type="ionicon"
+                size={theme.responsiveComponents.icon.medium}
+                color={theme.colors.textLight}
+              />
+            </TouchableOpacity>
 
-                {!!(hotel.room_type || hotel.room_size) && (
-                  <View style={styles.hotelDetailRow}>
-                    <Icon name="bed-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.primary} />
-                    <Text style={styles.hotelDetailText}>
-                      {hotel.room_type || `${hotel.room_size} ${t('AgentTravelRequestDetailsScreen', 'metersSquared')}`}
+            {!hotelsSectionCollapsed && (
+              <View style={styles.sectionBody}>
+                {offerHotels.length === 0 ? (
+                  <View style={styles.emptyHotels}>
+                    <Icon
+                      name="business-outline"
+                      type="ionicon"
+                      size={theme.responsiveComponents.icon.large}
+                      color={theme.colors.textLight}
+                    />
+                    <Text style={styles.emptyHotelsText}>
+                      {t(TRANSLATION_KEY, 'noHotelsAdded')}
                     </Text>
                   </View>
-                )}
-                <View style={styles.hotelDetailRow}>
-                  <Icon name="restaurant-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.primary} />
-                  <Text style={styles.hotelDetailText}>
-                     {t('AgentTravelRequestDetailsScreen', 'mealsColon')} {hotel.meals.length > 0 ? hotel.meals.map((m) => t('AgentTravelRequestDetailsScreen', m)).join(', ') : t('AgentTravelRequestDetailsScreen', 'none')}
-                  </Text>
-                </View>
+                ) : (
+                  <View style={styles.hotelsGrid}>
+                    {offerHotels.map((hotel, index) => (
+                      <View
+                        key={index}
+                        style={[
+                          styles.hotelCard,
+                          { width: hotelCardWidth },
+                          index === editingHotelIndex && styles.hotelCardEditing,
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.hotelHeader,
+                            isRTL && styles.rowReverse,
+                          ]}
+                        >
+                          <View style={styles.hotelHeaderMain}>
+                            <Text
+                              style={[styles.hotelLabel, textAlignStyle]}
+                            >
+                              {plainLabel('hotelName')}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.hotelName,
+                                textAlignStyle,
+                                styles.wrappable,
+                              ]}
+                            >
+                              {hotel.name}
+                            </Text>
+                            <Text
+                              style={[styles.hotelMeta, textAlignStyle]}
+                            >
+                              {`${hotel.rating} ${t(
+                                TRANSLATION_KEY,
+                                'stars'
+                              )} ★ • ${hotel.rooms} ${
+                                hotel.rooms === 1
+                                  ? t(TRANSLATION_KEY, 'room')
+                                  : t(TRANSLATION_KEY, 'roomsUnit')
+                              }`}
+                            </Text>
+                          </View>
 
-                {!!hotel.notes && (
-                  <View style={styles.hotelDetailRow}>
-                    <Icon name="document-text-outline" type="ionicon" size={theme.responsiveComponents.icon.small} color={theme.colors.primary} />
-                    <Text style={styles.hotelDetailText} >
-                      {t('AgentTravelRequestDetailsScreen', 'notesColon')} {hotel.notes}
-                    </Text>
+                          <View
+                            style={[
+                              styles.hotelActions,
+                              isRTL && styles.rowReverse,
+                            ]}
+                          >
+                            <View style={styles.priceBadge}>
+                              <Text style={styles.priceText}>
+                                {`$${hotel.cost}`}
+                              </Text>
+                            </View>
+
+                            {userCanMakeOffer && (
+                              <>
+                                <TouchableOpacity
+                                  style={[
+                                    styles.iconButton,
+                                    styles.iconButtonPrimary,
+                                  ]}
+                                  onPress={() => startEditingHotel(index)}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={t(
+                                    TRANSLATION_KEY,
+                                    'editHotel'
+                                  )}
+                                  activeOpacity={0.7}
+                                >
+                                  <Icon
+                                    name="create-outline"
+                                    type="ionicon"
+                                    size={
+                                      theme.responsiveComponents.icon.medium
+                                    }
+                                    color={theme.colors.primary}
+                                  />
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                  style={[
+                                    styles.iconButton,
+                                    styles.iconButtonDanger,
+                                  ]}
+                                  onPress={() => deleteHotel(index)}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={t(
+                                    TRANSLATION_KEY,
+                                    'delete'
+                                  )}
+                                  activeOpacity={0.7}
+                                >
+                                  <Icon
+                                    name="trash-outline"
+                                    type="ionicon"
+                                    size={
+                                      theme.responsiveComponents.icon.medium
+                                    }
+                                    color={theme.colors.error}
+                                  />
+                                </TouchableOpacity>
+                              </>
+                            )}
+                          </View>
+                        </View>
+
+                        <View style={styles.hotelBody}>
+                          <View style={styles.hotelField}>
+                            <Text
+                              style={[styles.hotelFieldLabel, textAlignStyle]}
+                            >
+                              {plainLabel('hotelAddress')}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.hotelFieldValue,
+                                textAlignStyle,
+                                styles.wrappable,
+                              ]}
+                            >
+                              {hotel.address}
+                            </Text>
+                          </View>
+
+                          <View style={styles.hotelField}>
+                            <Text
+                              style={[styles.hotelFieldLabel, textAlignStyle]}
+                            >
+                              {plainLabel('roomType')}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.hotelFieldValue,
+                                textAlignStyle,
+                                styles.wrappable,
+                              ]}
+                            >
+                              {hotel.room_type ||
+                                (hotel.room_size
+                                  ? `${hotel.room_size} ${t(
+                                      TRANSLATION_KEY,
+                                      'metersSquared'
+                                    )}`
+                                  : t(TRANSLATION_KEY, 'notAvailable'))}
+                            </Text>
+                          </View>
+
+                          <View style={styles.hotelField}>
+                            <Text
+                              style={[styles.hotelFieldLabel, textAlignStyle]}
+                            >
+                              {plainLabel('mealsLabel')}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.hotelFieldValue,
+                                textAlignStyle,
+                                styles.wrappable,
+                              ]}
+                            >
+                              {hotel.meals?.length > 0
+                                ? hotel.meals
+                                    .map((meal) =>
+                                      t(TRANSLATION_KEY, meal)
+                                    )
+                                    .join('، ')
+                                : t(TRANSLATION_KEY, 'none')}
+                            </Text>
+                          </View>
+
+                          {!!hotel.notes && (
+                            <View style={styles.hotelField}>
+                              <Text
+                                style={[
+                                  styles.hotelFieldLabel,
+                                  textAlignStyle,
+                                ]}
+                              >
+                                {plainLabel('notesLabel')}
+                              </Text>
+                              <Text
+                                style={[
+                                  styles.hotelFieldValue,
+                                  styles.hotelNotes,
+                                  textAlignStyle,
+                                  styles.wrappable,
+                                ]}
+                              >
+                                {hotel.notes}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                      </View>
+                    ))}
                   </View>
                 )}
               </View>
-            ))}
-          </Card>
-        )}
-        
-        {/* Add/Edit Hotel Section */}
+            )}
+          </View>
+        </View>
+
+        {/* ------------------------------------------------------------------ */}
+        {/* 3. ADD / EDIT HOTEL FORM                                           */}
+        {/* ------------------------------------------------------------------ */}
         {userCanMakeOffer && (
-          <View onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
-            <Card
-              containerStyle={StyleSheet.flatten([
+          <View
+            style={styles.section}
+            onLayout={(e) => {
+              formY.current = e.nativeEvent.layout.y;
+            }}
+          >
+            <View
+              style={[
                 styles.card,
                 editingHotelIndex >= 0 && styles.cardEditing,
-              ])}
+              ]}
             >
-              <TouchableOpacity 
-                style={styles.sectionHeader} 
-                onPress={() => setAddHotelSectionCollapsed(!addHotelSectionCollapsed)}
+              <TouchableOpacity
+                style={[styles.sectionHeaderRow, isRTL && styles.rowReverse]}
+                onPress={() =>
+                  setAddHotelSectionCollapsed((prev) => !prev)
+                }
+                activeOpacity={0.7}
               >
-                <Text style={[styles.sectionTitle, styles.formTitle]} numberOfLines={1}>
-                  {editingHotelIndex >= 0
-                    ? `${t('AgentTravelRequestDetailsScreen', 'editHotel')}: ${offerHotels[editingHotelIndex]?.name || ''}`
-                    : `${t('AgentTravelRequestDetailsScreen', 'addHotelToOffer')} (${offerHotels.length}/${MAXIMUM_HOTELS})`}
-                </Text>
-                <Icon 
-                  name={addHotelSectionCollapsed ? 'chevron-down' : 'chevron-up'} 
-                  type="font-awesome-5"
-                  solid
+                <View
+                  style={[
+                    styles.formHeaderLeft,
+                    isRTL && styles.rowReverse,
+                  ]}
+                >
+                  <View style={styles.formIconWrap}>
+                    <Icon
+                      name="add"
+                      type="ionicon"
+                      size={theme.responsiveComponents.icon.medium}
+                      color={theme.colors.primary}
+                    />
+                  </View>
+
+                  <View style={styles.formHeaderText}>
+                    <Text
+                      style={[
+                        styles.formTitle,
+                        textAlignStyle,
+                        styles.wrappable,
+                      ]}
+                    >
+                      {editingHotelIndex >= 0
+                        ? `${t(TRANSLATION_KEY, 'editHotel')}: ${
+                            offerHotels[editingHotelIndex]?.name || ''
+                          }`
+                        : t(TRANSLATION_KEY, 'addHotelToOffer')}
+                    </Text>
+                    <Text style={[styles.formSubtitle, textAlignStyle]}>
+                      {editingHotelIndex >= 0
+                        ? `${editingHotelIndex + 1}/${offerHotels.length}`
+                        : t(TRANSLATION_KEY, 'remainingHotels', {
+                            remaining: Math.max(
+                              MAXIMUM_HOTELS - offerHotels.length,
+                              0
+                            ),
+                            max: MAXIMUM_HOTELS,
+                          })}
+                    </Text>
+                  </View>
+                </View>
+
+                <Icon
+                  name={
+                    addHotelSectionCollapsed ? 'chevron-down' : 'chevron-up'
+                  }
+                  type="ionicon"
                   size={theme.responsiveComponents.icon.medium}
-                  color={theme.colors.primary}
+                  color={theme.colors.textLight}
                 />
               </TouchableOpacity>
 
               {!addHotelSectionCollapsed && (
-                <View style={styles.sectionContent}>
-                                   <Input
-                    {...inputProps}
-                    label={`${t('AgentTravelRequestDetailsScreen', 'hotelName')} *`}
-                    value={hotelName}
-                    onChangeText={(text) => setHotelName(text.replace(/\n/g, ' '))}
-                    multiline
-                    numberOfLines={2}
-                    maxLength={100}
-                    inputStyle={styles.roomTypeInput}
-                  />
+                <View style={styles.formBody}>
                   <Input
                     {...inputProps}
-                    label={`${t('AgentTravelRequestDetailsScreen', 'hotelAddress')} *`}
-                    value={hotelAddress}
-                    onChangeText={(text) => setHotelAddress(text.replace(/\n/g, ' '))}
+                    label={`${t(TRANSLATION_KEY, 'hotelName')} *`}
+                    value={hotelName}
+                    onChangeText={(text) =>
+                      setHotelName(text.replace(/\n/g, ' '))
+                    }
                     multiline
                     numberOfLines={2}
-                    maxLength={200}
-                    inputStyle={styles.roomTypeInput}
+                    maxLength={150}
+                    inputStyle={[
+                      commonStyles.inputStyle,
+                      styles.multilineInput,
+                      textAlignStyle,
+                    ]}
                   />
 
-                                  {/* Room type (own line, can be long) */}
                   <Input
                     {...inputProps}
-                    label={`${t('AgentTravelRequestDetailsScreen', 'roomType')} *`}
+                    label={`${t(TRANSLATION_KEY, 'hotelAddress')} *`}
+                    value={hotelAddress}
+                    onChangeText={(text) =>
+                      setHotelAddress(text.replace(/\n/g, ' '))
+                    }
+                    multiline
+                    numberOfLines={3}
+                    maxLength={200}
+                    inputStyle={[
+                      commonStyles.inputStyle,
+                      styles.multilineInput,
+                      textAlignStyle,
+                    ]}
+                  />
+
+                  <Input
+                    {...inputProps}
+                    label={`${t(TRANSLATION_KEY, 'roomType')} *`}
                     value={hotelRoomType}
                     onChangeText={setHotelRoomType}
                     multiline
                     numberOfLines={2}
                     maxLength={150}
-                    inputStyle={styles.roomTypeInput}
+                    inputStyle={[
+                      commonStyles.inputStyle,
+                      styles.multilineInput,
+                      textAlignStyle,
+                    ]}
                   />
 
-                  {/* Rooms | Cost */}
-                  <View style={styles.formRow}>
-                    <View style={commonStyles.halfWidth}>
+                  <View
+                    style={[
+                      styles.formRow,
+                      isCompact && styles.formRowStack,
+                      isRTL && !isCompact && styles.rowReverse,
+                    ]}
+                  >
+                    <View style={styles.halfWidth}>
                       <Input
                         {...inputProps}
-                        label={`${t('AgentTravelRequestDetailsScreen', 'numberOfRooms')} *`}
+                        label={`${t(TRANSLATION_KEY, 'numberOfRooms')} *`}
                         value={hotelRooms}
                         onChangeText={setHotelRooms}
                         keyboardType="numeric"
                       />
                     </View>
-                    <View style={commonStyles.halfWidth}>
+                    <View style={styles.halfWidth}>
                       <Input
                         {...inputProps}
-                        label={`${t('AgentTravelRequestDetailsScreen', 'totalCostInDollars')} *`}
+                        label={`${t(TRANSLATION_KEY, 'totalCostInDollars')} *`}
                         value={hotelCost}
                         onChangeText={setHotelCost}
                         keyboardType="numeric"
@@ -932,9 +1243,14 @@ if (validationError) {
                     </View>
                   </View>
 
-                  {/* Rating */}
-                  <Text style={styles.fieldLabel}>
-                    {`${t('AgentTravelRequestDetailsScreen', 'hotelRating')} *`}
+                  <Text
+                    style={[
+                      styles.fieldLabel,
+                      textAlignStyle,
+                      styles.fieldLabelSpacing,
+                    ]}
+                  >
+                    {`${t(TRANSLATION_KEY, 'hotelRating')} *`}
                   </Text>
                   <Dropdown
                     style={styles.dropdown}
@@ -944,60 +1260,101 @@ if (validationError) {
                     labelField="label"
                     valueField="value"
                     value={hotelRating}
-                    onChange={item => setHotelRating(item.value)}
-                    placeholder={t('AgentTravelRequestDetailsScreen', 'selectRating')}
+                    onChange={(item) => setHotelRating(item.value)}
+                    placeholder={t(TRANSLATION_KEY, 'selectRating')}
                   />
 
                   <Input
                     {...inputProps}
-                    label={t('AgentTravelRequestDetailsScreen', 'notesLabel')}
+                    label={t(TRANSLATION_KEY, 'notesLabel')}
                     value={hotelNotes}
                     onChangeText={setHotelNotes}
                     multiline
                     numberOfLines={4}
                     inputContainerStyle={styles.notesBox}
-                    inputStyle={styles.notesInput}
+                    inputStyle={[
+                      commonStyles.inputStyle,
+                      styles.notesInput,
+                      textAlignStyle,
+                    ]}
                   />
 
-                  {/* Meals */}
-                  <Text style={styles.fieldLabel}>{t('AgentTravelRequestDetailsScreen', 'mealsLabel')}</Text>
-                  <View style={styles.mealsContainer}>
+                  <Text
+                    style={[
+                      styles.fieldLabel,
+                      textAlignStyle,
+                      styles.fieldLabelSpacing,
+                    ]}
+                  >
+                    {t(TRANSLATION_KEY, 'mealsLabel')}
+                  </Text>
+                  <View
+                    style={[styles.mealsContainer, isRTL && styles.rowReverse]}
+                  >
                     {['breakfast', 'lunch', 'dinner'].map((meal) => {
                       const on = selectedMeals[meal];
                       return (
                         <TouchableOpacity
                           key={meal}
-                          onPress={() => setSelectedMeals((prev) => ({ ...prev, [meal]: !prev[meal] }))}
+                          onPress={() =>
+                            setSelectedMeals((prev) => ({
+                              ...prev,
+                              [meal]: !prev[meal],
+                            }))
+                          }
                           accessibilityRole="checkbox"
                           accessibilityState={{ checked: on }}
-                          style={[styles.mealChip, on && styles.mealChipOn]}
+                          style={[
+                            styles.mealChip,
+                            on && styles.mealChipOn,
+                            isRTL && styles.rowReverse,
+                          ]}
+                          activeOpacity={0.7}
                         >
                           <Icon
-                            name={on ? 'checkmark-circle' : 'ellipse-outline'}
+                            name={
+                              on ? 'checkmark-circle' : 'ellipse-outline'
+                            }
                             type="ionicon"
-                            size={theme.responsiveComponents.icon.small + 2}
-                            color={on ? theme.colors.primary : theme.colors.textLight}
+                            size={
+                              theme.responsiveComponents.icon.small + 2
+                            }
+                            color={
+                              on
+                                ? theme.colors.primary
+                                : theme.colors.textLight
+                            }
                           />
-                          <Text style={[styles.mealChipText, on && styles.mealChipTextOn]}>
-                            {t('AgentTravelRequestDetailsScreen', meal)}
+                          <Text
+                            style={[
+                              styles.mealChipText,
+                              on && styles.mealChipTextOn,
+                            ]}
+                          >
+                            {t(TRANSLATION_KEY, meal)}
                           </Text>
                         </TouchableOpacity>
                       );
                     })}
                   </View>
 
-                  {/* Action Buttons */}
-                  <View style={styles.buttonRow}>
+                  <View
+                    style={[
+                      styles.buttonRow,
+                      isCompact && styles.buttonRowStack,
+                      isRTL && !isCompact && styles.rowReverse,
+                    ]}
+                  >
                     {editingHotelIndex >= 0 ? (
                       <>
                         <Button
-                          title={t('AgentTravelRequestDetailsScreen', 'updateHotel')}
+                          title={t(TRANSLATION_KEY, 'updateHotel')}
                           onPress={updateHotel}
                           buttonStyle={styles.addButton}
                           containerStyle={styles.buttonContainer}
                         />
                         <Button
-                          title={t('AgentTravelRequestDetailsScreen', 'cancel')}
+                          title={t(TRANSLATION_KEY, 'cancel')}
                           type="outline"
                           onPress={cancelEditingHotel}
                           buttonStyle={styles.cancelButton}
@@ -1007,7 +1364,7 @@ if (validationError) {
                       </>
                     ) : (
                       <Button
-                        title={t('AgentTravelRequestDetailsScreen', 'addHotel')}
+                        title={t(TRANSLATION_KEY, 'addHotel')}
                         onPress={addHotel}
                         icon={{
                           name: 'add-circle-outline',
@@ -1022,191 +1379,565 @@ if (validationError) {
                   </View>
                 </View>
               )}
-            </Card>
+            </View>
           </View>
         )}
+
+        {/* ------------------------------------------------------------------ */}
+        {/* 4. OFFER SUMMARY                                                   */}
+        {/* ------------------------------------------------------------------ */}
+        <View style={styles.section}>
+          <View style={styles.card}>
+            <View
+              style={[styles.sectionHeaderRow, isRTL && styles.rowReverse]}
+            >
+              <View
+                style={[
+                  styles.sectionHeaderLeft,
+                  isRTL && styles.rowReverse,
+                ]}
+              >
+                <Text style={[styles.sectionTitle, textAlignStyle]}>
+                  {t(TRANSLATION_KEY, 'offerSummary')}
+                </Text>
+              </View>
+              <Text style={[styles.summaryHint, textAlignStyle]}>
+                {t(TRANSLATION_KEY, 'calculatedAutomatically')}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.summaryFooter,
+                summaryStacked && styles.summaryFooterStacked,
+                isRTL && !summaryStacked && styles.rowReverse,
+              ]}
+            >
+              <View
+                style={[
+                  summaryStacked
+      ? styles.summaryFooterTextStacked
+      : styles.summaryFooterText
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.summaryFooterTitle,
+                    textAlignStyle,
+                    styles.wrappable,
+                  ]}
+                >
+                  {offerHotels.length > 0
+                    ? `${offerHotels.length}/${MAXIMUM_HOTELS} • $${minCost} – $${maxCost} •  ${ratingText} ${t(
+                        TRANSLATION_KEY,
+                        'stars'
+                      )} ★`
+                    : t(TRANSLATION_KEY, 'noHotelsAdded')}
+                </Text>
+                {userCanMakeOffer && (
+                  <Text
+                    style={[styles.summaryFooterSubtitle, textAlignStyle]}
+                  >
+                    {t(TRANSLATION_KEY, 'readyToSubmit')}
+                  </Text>
+                )}
+              </View>
+
+              {userCanMakeOffer && (
+                <Button
+                  title={
+                    isEditMode
+                      ? t(TRANSLATION_KEY, 'updateOffer')
+                      : t(TRANSLATION_KEY, 'makeOffer')
+                  }
+                  onPress={makeOffer}
+                  loading={submitting}
+                  disabled={submitting}
+                  icon={{
+                    name: 'checkmark-circle-outline',
+                    type: 'ionicon',
+                    size: isLargeScreen
+                      ? theme.responsiveComponents.icon.large
+                      : theme.responsiveComponents.icon.medium,
+                    color: theme.colors.textWhite,
+                  }}
+                  buttonStyle={[
+                    styles.makeOfferButton,
+                    isLargeScreen && styles.makeOfferButtonLarge,
+                  ]}
+                  titleStyle={[
+                    styles.makeOfferTitle,
+                    isLargeScreen && styles.makeOfferTitleLarge,
+                  ]}
+                  disabledStyle={styles.makeOfferDisabled}
+                  containerStyle={[
+                    styles.makeOfferContainer,
+                    summaryStacked && styles.makeOfferContainerStacked,
+                    isLargeScreen && styles.makeOfferContainerLarge,
+                  ]}
+                />
+              )}
+            </View>
+          </View>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 };
 
-// Base look for every text field, built on the theme's outlined input style
 const fieldBoxBase = {
   ...commonStyles.inputContainerStyle,
-  // The internal Input adds a bottom border color; match it so all 4 sides agree
   borderBottomColor: theme.colors.border,
+  borderRadius: theme.borderRadius.lg,
+  backgroundColor: theme.colors.backgroundWhite,
   minHeight: theme.responsiveComponents.input.height,
 };
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
   },
   scrollContent: {
-    paddingBottom: 50,
+    flexGrow: 1,
     width: '100%',
-    maxWidth: 900,
+    maxWidth: 820,
     alignSelf: 'center',
+    paddingTop: theme.spacing.md,
+    paddingBottom: theme.spacing.huge,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
+  section: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+    paddingHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.md,
   },
+  rowReverse: {
+    flexDirection: 'row-reverse',
+  },
+  textLeft: {
+    textAlign: 'left',
+  },
+  textRight: {
+    textAlign: 'right',
+  },
+  ltrText: {
+    writingDirection: 'ltr',
+  },
+  wrappable: {
+    flexShrink: 1,
+    minWidth: 0,
+    flexWrap: 'wrap',
+  },
+
+  // ---- Shared card ----
   card: {
-    borderRadius: theme.borderRadius.md,
-    marginBottom: theme.responsiveSpacing.md,
-    ...theme.shadows.md,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.borderRadius.xl + 2,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    overflow: 'hidden',
+    ...theme.shadows.sm,
   },
   cardEditing: {
     borderWidth: 2,
     borderColor: theme.colors.primary,
   },
-  warningCard: {
+
+  // ---- Request hero ----
+  requestHero: {
+    padding: theme.spacing.md,
+    gap: theme.spacing.sm + 2,
+  },
+  heroRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
+  },
+  heroTextBox: {
+    flex: 1,
+    minWidth: 0,
+  },
+  heroTitle: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: '800',
+    color: theme.colors.text,
+    lineHeight: 22,
+  },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 5,
     borderRadius: theme.borderRadius.md,
-    marginBottom: theme.responsiveSpacing.md,
+    backgroundColor: theme.colors.backgroundGray,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+  },
+  heroDates: {
+    flexShrink: 1,
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text,
+    lineHeight: 18,
+  },
+  heroActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    flexShrink: 0,
+  },
+  heroActionButton: {
+    width: 44,
+    height: 44,
+    borderRadius: theme.borderRadius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.primaryLight,
+  },
+  detailsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    minHeight: 44,
+    paddingHorizontal: theme.spacing.md - 2,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.primaryLight,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
+  detailsButtonOpen: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  detailsButtonText: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.primaryDark,
+  },
+  detailsButtonTextOpen: {
+    color: theme.colors.textWhite,
+  },
+
+  // ---- Chips ----
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  chip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: 1,
+  },
+  chipText: {
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+  },
+  chipAdults: {
+    backgroundColor: theme.colors.primaryLight,
+    borderColor: theme.colors.primary,
+  },
+  chipAdultsText: {
+    color: theme.colors.primaryDark,
+  },
+  chipChildren: {
+    backgroundColor: theme.colors.infoLight,
+    borderColor: theme.colors.info,
+  },
+  chipChildrenText: {
+    color: theme.colors.info,
+  },
+  chipBudget: {
+    backgroundColor: theme.colors.successLight,
+    borderColor: theme.colors.success,
+  },
+  chipBudgetText: {
+    color: theme.colors.successDark,
+  },
+  chipRating: {
     backgroundColor: theme.colors.warningLight,
     borderColor: theme.colors.warningBorder,
-    ...theme.shadows.sm,
   },
-  warningText: {
+  chipRatingText: {
     color: theme.colors.warningTitle,
-    textAlign: 'center',
-    fontWeight: theme.typography.fontWeight.bold,
-    fontSize: theme.responsiveTypography.fontSize.md,
   },
-  sectionHeader: {
+
+  // ---- Request details ----
+  detailsBody: {
+    paddingHorizontal: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
+  },
+  detailBlock: {
+    paddingVertical: theme.spacing.md - 2,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight,
+  },
+  detailBlockLast: {
+    borderBottomWidth: 0,
+  },
+  detailLabel: {
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.textSecondary,
+    marginBottom: 4,
+  },
+  detailValue: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text,
+    lineHeight: 22,
+  },
+  detailSubLabel: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.primaryDark,
+  },
+  mealsBlock: {
+    marginTop: theme.spacing.sm,
+  },
+  mealsWrap: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+  },
+  mealTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: theme.borderRadius.sm,
+    backgroundColor: theme.colors.backgroundGray,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+  },
+  mealTagText: {
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.textSecondary,
+  },
+  mutedText: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    color: theme.colors.textLight,
+    fontStyle: 'italic',
+  },
+  notesText: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.regular,
+    fontStyle: 'italic',
+    color: theme.colors.textLight,
+    lineHeight: 20,
+  },
+
+  // ---- Section headers ----
+  sectionHeaderRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing.sm,
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.md - 2,
+  },
+  sectionHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    flex: 1,
+    minWidth: 0,
   },
   sectionTitle: {
     fontSize: theme.responsiveTypography.fontSize.lg,
     fontWeight: theme.typography.fontWeight.bold,
     color: theme.colors.text,
+    flexShrink: 1,
   },
-  formTitle: {
-    flex: 1,
-    marginEnd: theme.spacing.sm,
-  },
-  sectionContent: {
-    marginTop: theme.spacing.sm,
-  },
-  infoRow: {
-    flexDirection: screenSize.isXSmall ? 'column' : 'row',
-    backgroundColor: theme.colors.backgroundGray,
+  countBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
     borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
-    gap: theme.spacing.sm,
-  },
-  valueText: {
-    fontSize: theme.responsiveTypography.fontSize.md,
-    fontWeight: theme.typography.fontWeight.semibold,
-    color: theme.colors.text,
-  },
-  infoColumn: {
-    flex: 1,
-    marginBottom: screenSize.isXSmall ? theme.spacing.sm : 0,
-  },
-  fullWidth: {
-    flex: 2,
-  },
-  label: {
-    fontWeight: theme.typography.fontWeight.medium,
-    marginBottom: theme.spacing.xs,
-    fontSize: theme.responsiveTypography.fontSize.xs,
-    color: theme.colors.textSecondary,
-    textTransform: 'uppercase',
-  },
-  childrenAges: {
-    marginTop: theme.spacing.xs,
-    paddingStart: 2,
-  },
-  notesContainer: {
-    maxHeight: 120,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.sm,
-    backgroundColor: theme.colors.backgroundWhite,
+    borderColor: theme.colors.primary,
+    flexShrink: 0,
   },
-  notesText: {
-    fontWeight: theme.typography.fontWeight.regular,
+  countBadgeText: {
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.primaryDark,
   },
-  headerTitleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  shareIconContainer: {
-    padding: theme.spacing.sm,
-    marginStart: theme.spacing.sm,
+  sectionBody: {
+    padding: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
   },
 
-  // ---- Offer summary ----
-  summaryOneLiner: {
-    fontSize: theme.responsiveTypography.fontSize.md,
-    color: theme.colors.textSecondary,
-    marginTop: theme.spacing.xs,
-  },
-  summaryDates: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
-  },
-  summaryDatesText: {
-    fontSize: theme.responsiveTypography.fontSize.sm,
-    color: theme.colors.textSecondary,
-  },
-  statsRow: {
+  // ---- Hotels list ----
+  hotelsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: theme.spacing.sm,
   },
-  statTile: {
-    flexGrow: 1,
-    flexBasis: '47%',
+  hotelCard: {
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: theme.borderRadius.lg,
+    padding: theme.spacing.md,
+    backgroundColor: theme.colors.backgroundWhite,
+  },
+  hotelCardEditing: {
+    borderWidth: 2,
+    borderColor: theme.colors.primary,
     backgroundColor: theme.colors.primaryLight,
-    borderRadius: theme.borderRadius.md,
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.sm,
-    alignItems: 'center',
   },
-  statValue: {
-    fontSize: theme.responsiveTypography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
+  hotelHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    paddingBottom: theme.spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight,
+  },
+  hotelHeaderMain: {
+    flex: 1,
+    minWidth: 0,
+  },
+  hotelLabel: {
+    fontSize: 11,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.textLight,
+    marginBottom: 2,
+  },
+  hotelName: {
+    fontSize: theme.responsiveTypography.fontSize.md,
+    fontWeight: '800',
     color: theme.colors.text,
+    lineHeight: 21,
   },
-  statLabel: {
+  hotelMeta: {
+    marginTop: 4,
+    fontSize: theme.responsiveTypography.fontSize.xs,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.textSecondary,
+  },
+  hotelActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 0,
+  },
+  priceBadge: {
+    backgroundColor: theme.colors.primaryLight,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  priceText: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: '800',
+    color: theme.colors.primaryDark,
+  },
+  iconButton: {
+    padding: 6,
+    borderRadius: theme.borderRadius.md,
+  },
+  iconButtonPrimary: {
+    backgroundColor: theme.colors.primaryLight,
+  },
+  iconButtonDanger: {
+    backgroundColor: theme.colors.errorLight,
+  },
+  hotelBody: {
+    paddingTop: theme.spacing.sm,
+    gap: theme.spacing.sm,
+  },
+  hotelField: {
+    gap: 2,
+  },
+  hotelFieldLabel: {
+    fontSize: 11,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.textLight,
+  },
+  hotelFieldValue: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.semibold,
+    color: theme.colors.text,
+    lineHeight: 20,
+  },
+  hotelNotes: {
+    fontWeight: theme.typography.fontWeight.regular,
+    color: theme.colors.textSecondary,
+  },
+  emptyHotels: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: theme.spacing.xl,
+    gap: theme.spacing.sm,
+  },
+  emptyHotelsText: {
     fontSize: theme.responsiveTypography.fontSize.sm,
     color: theme.colors.textSecondary,
-    marginTop: theme.spacing.xs,
     textAlign: 'center',
   },
-  makeOfferButton: {
-    backgroundColor: theme.colors.secondaryDark,
-    borderRadius: theme.borderRadius.md,
-    height: theme.responsiveComponents.button.height,
-  },
-  makeOfferTitle: {
-    fontWeight: theme.typography.fontWeight.semibold,
-  },
-  makeOfferDisabled: {
-    backgroundColor: theme.colors.disabled,
-  },
 
-  // ---- Hotel form ----
+  // ---- Add hotel form ----
+  formHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    flex: 1,
+    minWidth: 0,
+  },
+  formIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: theme.borderRadius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.primaryLight,
+    flexShrink: 0,
+  },
+  formHeaderText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  formTitle: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    fontWeight: theme.typography.fontWeight.bold,
+    color: theme.colors.text,
+    lineHeight: 20,
+  },
+  formSubtitle: {
+    fontSize: 11,
+    color: theme.colors.textLight,
+    marginTop: 2,
+  },
+  formBody: {
+    padding: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
+  },
   fieldContainer: {
     paddingHorizontal: 0,
     marginBottom: theme.spacing.md,
+     minWidth: 0,
   },
   fieldBox: {
     ...fieldBoxBase,
+     minWidth: 0,
   },
   fieldLabel: {
     fontSize: theme.responsiveTypography.fontSize.sm,
@@ -1214,32 +1945,40 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     marginBottom: theme.spacing.xs,
   },
-  unitText: {
-    fontSize: theme.responsiveTypography.fontSize.md,
-    color: theme.colors.textSecondary,
+  fieldLabelSpacing: {
+    marginBottom: theme.spacing.xs,
   },
-  unitIcon: {
-    marginHorizontal: theme.spacing.sm,
-    marginVertical: 0,
+  multilineInput: {
+    minHeight: 56,
+    textAlignVertical: 'top',
   },
   formRow: {
-    ...commonStyles.responsiveRow,
-    marginBottom: 0,
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  formRowStack: {
+    flexDirection: 'column',
+    gap: 0,
+  },
+  halfWidth: {
+    flex: 1,
+    minWidth: 0,
   },
   dropdown: {
     ...commonStyles.dropdown,
     height: theme.responsiveComponents.input.height,
+    borderRadius: theme.borderRadius.lg,
     marginBottom: theme.spacing.md,
   },
   notesBox: {
     ...fieldBoxBase,
     minHeight: 100,
-    maxHeight: 150,
+    maxHeight: 160,
     alignItems: 'flex-start',
   },
   notesInput: {
-    textAlignVertical: 'top',
     minHeight: 100,
+    textAlignVertical: 'top',
     paddingTop: theme.spacing.sm,
     paddingHorizontal: theme.spacing.sm,
     fontSize: theme.responsiveTypography.fontSize.md,
@@ -1256,7 +1995,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     paddingVertical: theme.components.tag.paddingVertical + 2,
     paddingHorizontal: theme.responsiveComponents.tag.paddingHorizontal,
-    borderRadius: theme.components.tag.borderRadius,
+    borderRadius: theme.borderRadius.lg,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.backgroundWhite,
@@ -1274,14 +2013,16 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.fontWeight.semibold,
   },
   buttonRow: {
-    flexDirection: screenSize.isXSmall ? 'column' : 'row',
-    justifyContent: 'space-around',
-    marginTop: theme.spacing.sm,
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
+  },
+  buttonRowStack: {
+    flexDirection: 'column',
+    gap: theme.spacing.sm,
   },
   buttonContainer: {
     flex: 1,
-    marginHorizontal: theme.spacing.xs,
-    marginBottom: screenSize.isXSmall ? theme.spacing.sm : 0,
   },
   addButton: {
     backgroundColor: theme.colors.primary,
@@ -1297,66 +2038,94 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
   },
 
-  // ---- Hotel list ----
-  hotelItemCard: {
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
-    backgroundColor: theme.colors.backgroundWhite,
+  // ---- Offer summary ----
+  summaryHint: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: theme.colors.textLight,
+    flexShrink: 0,
   },
-  hotelItemCardEditing: {
-    borderWidth: 2,
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primaryLight,
-  },
-  hotelHeader: {
+  summaryFooter: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: theme.spacing.sm,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderLight,
   },
-  hotelName: {
-    fontSize: theme.responsiveTypography.fontSize.md,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.text,
+  summaryFooterStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  summaryFooterText: {
     flex: 1,
-    marginEnd: theme.spacing.sm,
+    minWidth: 0,
   },
-  hotelCost: {
-    fontSize: theme.responsiveTypography.fontSize.lg,
-    fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.primaryDark,
-    marginEnd: theme.spacing.xs,
+  summaryFooterTextStacked: {
+    minWidth: 0,
+    width: '100%',
   },
-  hotelActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconButton: {
-    padding: theme.spacing.md,
-  },
-  hotelDetailRow: {
-    flexDirection: 'row',
-    alignItems:  'flex-start',
-    marginBottom: theme.spacing.sm,
-  },
-  hotelDetailText: {
-    marginStart: theme.spacing.sm,
+  summaryFooterTitle: {
     fontSize: theme.responsiveTypography.fontSize.sm,
-    color: theme.colors.text,
-    flex: 1,
-  },
-    roomTypeInput: {
-    ...commonStyles.inputStyle,
-    minHeight: 60,
-    textAlignVertical: 'top',
-  },
-    hotelCostText: {
     fontWeight: theme.typography.fontWeight.bold,
-    color: theme.colors.primaryDark,
-    fontSize: theme.responsiveTypography.fontSize.md,
+    color: theme.colors.text,
+  },
+  summaryFooterSubtitle: {
+    fontSize: 11,
+    color: theme.colors.textSecondary,
+    marginTop: 2,
+  },
+  makeOfferContainer: {
+    minWidth: 130,
+    flexShrink: 0,
+  },
+  makeOfferContainerStacked: {
+    width: '100%',
+    minWidth: 0,
+     alignSelf: 'stretch',
+  },
+  makeOfferContainerLarge: {
+    minWidth: 190,
+  },
+  makeOfferButton: {
+    backgroundColor: theme.colors.secondaryDark,
+    borderRadius: theme.borderRadius.md,
+    height: theme.responsiveComponents.button.height,
+  },
+  makeOfferButtonLarge: {
+    height: 56,
+    borderRadius: theme.borderRadius.lg,
+    paddingHorizontal: theme.spacing.xl,
+  },
+  makeOfferTitle: {
+    fontWeight: theme.typography.fontWeight.semibold,
+  },
+  makeOfferTitleLarge: {
+    fontSize: theme.responsiveTypography.fontSize.lg,
+  },
+  makeOfferDisabled: {
+    backgroundColor: theme.colors.disabled,
+  },
+
+  // ---- Warnings ----
+  warningCard: {
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.warningLight,
+    borderWidth: 1,
+    borderColor: theme.colors.warningBorder,
+    padding: theme.spacing.md,
+    ...theme.shadows.sm,
+  },
+inputShrink: {
+  minWidth: 0,
+  width: '100%',
+},
+  warningText: {
+    color: theme.colors.warningTitle,
+    textAlign: 'center',
+    fontWeight: theme.typography.fontWeight.bold,
+    fontSize: theme.responsiveTypography.fontSize.sm,
   },
 });
+
 export default AgentTravelRequestDetailsScreen;
