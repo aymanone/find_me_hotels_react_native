@@ -47,6 +47,8 @@ const openSocialLink = (url) => {
     Linking.openURL(url).catch(() => {});
   }
 };
+// Minimum whole-trip cost a client can submit (in dollars).
+const MIN_TRIP_BUDGET = 50;
 export default function TravelRequestForm({ navigation, route }) {
   const { t, language } = useTranslation();
 
@@ -80,8 +82,8 @@ export default function TravelRequestForm({ navigation, route }) {
     hotelRating: 4,
     numOfRooms: '1',
     meals: [],
-    minBudget: '0',
-    maxBudget: '10',
+    minBudget: String(MIN_TRIP_BUDGET),
+    maxBudget: String(MIN_TRIP_BUDGET),
     travelersNationality: null,
     preferredAgentsCountries: [],
     notes: ''
@@ -252,6 +254,7 @@ useEffect(() => {
   // Always points to the latest handleSubmit, so the alert button submits the current form
   const handleSubmitRef = useRef(null);
   const draftPromptShownRef = useRef(false);
+  const submittingRef = useRef(false);
 
   const offerDraftSubmit = async () => {
     if (draftPromptShownRef.current) return;
@@ -383,33 +386,36 @@ useEffect(() => {
   };
 
   const handleSubmit = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    let sent = false;
 
-     // Check authentication FIRST
-    const user = await getCurrentUser();
-
-    if (!user) {
-      await storage.setItem('pendingTravelRequest', JSON.stringify({
-           ...formData,
-          startDate: formData.startDate.toISOString(),
-         endDate: formData.endDate.toISOString()
-         }));
-      showAlert(
-        t('TravelRequestForm', 'authenticationRequired'),
-        t('TravelRequestForm', 'pleaseSignInOrSignUpToSubmitRequest'),
-        [
-          {
-            text: t('TravelRequestForm', 'signInOrSignUp'),
-            onPress: () => setShowAuthModal(true)
-          },
-          {
-            text: t('TravelRequestForm', 'cancel'),
-            style: 'cancel'
-          }
-        ]
-      );
-      return;
-    }
     try {
+      // Check authentication FIRST
+      const user = await getCurrentUser();
+
+      if (!user) {
+        await storage.setItem('pendingTravelRequest', JSON.stringify({
+          ...formData,
+          startDate: formData.startDate.toISOString(),
+          endDate: formData.endDate.toISOString()
+        }));
+        showAlert(
+          t('TravelRequestForm', 'authenticationRequired'),
+          t('TravelRequestForm', 'pleaseSignInOrSignUpToSubmitRequest'),
+          [
+            {
+              text: t('TravelRequestForm', 'signInOrSignUp'),
+              onPress: () => setShowAuthModal(true)
+            },
+            {
+              text: t('TravelRequestForm', 'cancel'),
+              style: 'cancel'
+            }
+          ]
+        );
+        return;
+      }
       const today = new Date().setHours(0, 0, 0, 0);
       if (formData.startDate < new Date(today)) {
         showAlert(t('TravelRequestForm', 'datesNotValid'));
@@ -439,12 +445,8 @@ useEffect(() => {
         showAlert(t('TravelRequestForm', 'pleaseEnterAtLeastOneRoom'));
         return;
       }
-      if (!formData.minBudget || !formData.maxBudget) {
-        showAlert(t('TravelRequestForm', 'pleaseEnterBothMinimumAndMaximumBudget'));
-        return;
-      }
-      if (parseInt(formData.minBudget) > parseInt(formData.maxBudget)) {
-        showAlert(t('TravelRequestForm', 'minimumBudgetCannotBeGreaterThanMaximumBudget'));
+      if (!formData.maxBudget || parseInt(formData.maxBudget) < MIN_TRIP_BUDGET) {
+        showAlert(t('TravelRequestForm', 'pleaseEnterTripBudget', { min: MIN_TRIP_BUDGET }));
         return;
       }
       if (!formData.travelersNationality) {
@@ -457,12 +459,6 @@ useEffect(() => {
       }
 
       setLoading(true);
-      const user = await getCurrentUser();
-      if (!user) {
-        showAlert(t('TravelRequestForm', 'error'), t('TravelRequestForm', 'userNotFound'));
-        await signOut(navigation);
-        return;
-      }
 
       const { data: refreshedCountries, error: countriesError } = await supabase
         .from('minimum_countries_info')
@@ -560,7 +556,7 @@ useEffect(() => {
       const requestData = {
         adults: parseInt(formData.numOfAdults),
         children: formData.requestChildren,
-        min_budget: parseInt(formData.minBudget),
+        min_budget: parseInt(formData.maxBudget),
         max_budget: parseInt(formData.maxBudget),
         notes: formData.notes,
         start_date: format(formData.startDate, 'yyyy-MM-dd'),
@@ -599,7 +595,10 @@ useEffect(() => {
       if (error) {
         throw error;
       }
-      await storage.removeItem('pendingTravelRequest');
+      sent = true;
+      await storage.removeItem('pendingTravelRequest').catch((err) => {
+        console.warn('Failed to clear pending travel request draft:', err);
+      });
       showAlert(
         t('TravelRequestForm', 'success'),
         isEditing ? t('TravelRequestForm', 'travelRequestUpdatedSuccessfully') : t('TravelRequestForm', 'travelRequestSubmittedSuccessfully')
@@ -617,7 +616,10 @@ useEffect(() => {
      
   
     } finally {
-      setLoading(false);
+      if (!sent) {
+        submittingRef.current = false;
+        setLoading(false);
+      }
     }
   };
 
@@ -695,7 +697,7 @@ useEffect(() => {
   );
 
   const budgetField = (field, label) => (
-    <View style={styles.flexItem}>
+    <View>
       <Text style={styles.smallLabel}>{label}</Text>
       <TextInput
         keyboardType="numeric"
@@ -860,10 +862,7 @@ useEffect(() => {
                   { breakfast: 'coffee', lunch: 'hamburger', dinner: 'utensils' }[meal]))}
             </View>
 
-            <View style={styles.pair}>
-              {budgetField('minBudget', tr('minimumBudget'))}
-              {budgetField('maxBudget', tr('maximumBudget'))}
-            </View>
+            {budgetField('maxBudget', tr('tripBudget'))}
 
           </View>
 
