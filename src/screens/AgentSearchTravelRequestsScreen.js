@@ -18,7 +18,8 @@ import { MAXIMUM_OFFERS } from '../config/CONSTANTS';
 import { showAlert } from '../components/ShowAlert';
 import { useTranslation } from '../config/localization';
 import storage from '../utils/storage';
-import { theme, commonStyles, breakpoints } from '../styles/theme';
+import { theme, breakpoints } from '../styles/theme';
+import DropdownSearchInput from '../components/DropdownSearchInput';
 
 const TRANSLATION_KEY = 'AgentSearchTravelRequestsScreen';
 
@@ -739,7 +740,13 @@ const AgentSearchTravelRequestsScreen = () => {
           }
           value={selectedCountry}
           search
-          inputSearchStyle={[commonStyles.inputSearchStyle, styles.searchInput]}
+          renderInputSearch={(onChangeText) => (
+            <DropdownSearchInput
+              onChangeText={onChangeText}
+              placeholder={t(TRANSLATION_KEY, 'search')}
+              height={45}
+            />
+          )}
           maxHeight={300}
           onChange={(item) => setSelectedCountry(item.value)}
         />
@@ -1012,10 +1019,6 @@ const styles = StyleSheet.create({
     color: theme.colors.textLight,
   },
   itemText: {
-    fontSize: theme.responsiveTypography.fontSize.sm,
-    color: theme.colors.text,
-  },
-  searchInput: {
     fontSize: theme.responsiveTypography.fontSize.sm,
     color: theme.colors.text,
   },

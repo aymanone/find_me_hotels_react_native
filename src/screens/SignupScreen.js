@@ -414,15 +414,17 @@ const { error } = await supabase.auth.signUp(signupPayload);
         keyboardAvoiding={true}
         autoScroll={false}
       />
-      <FormInput
-        containerStyle={styles.phoneInput}
-        placeholder={t('SignupScreen', 'phonePlaceholder')}
-        onChangeText={setClientPhone}
-        value={client_phone}
-        keyboardType="phone-pad"
-        errorMessage={debouncedPhone && selectedPhoneCountry && !isValidNationalPhone(debouncedPhone)
-          ? t('SignupScreen', 'invalidPhone') : ''}
-      />
+      <View style={styles.phoneInputWrapper}>
+        <FormInput
+          containerStyle={styles.phoneInput}
+          placeholder={t('SignupScreen', 'phonePlaceholder')}
+          onChangeText={setClientPhone}
+          value={client_phone}
+          keyboardType="phone-pad"
+          errorMessage={debouncedPhone && selectedPhoneCountry && !isValidNationalPhone(debouncedPhone)
+            ? t('SignupScreen', 'invalidPhone') : ''}
+        />
+      </View>
     </View>
     <Text style={styles.phoneHint}>
       {t('SignupScreen', 'phoneCodeHint')}
@@ -480,6 +482,8 @@ const { error } = await supabase.auth.signUp(signupPayload);
     title={t('SignupScreen', 'whatsappOptin')}
     checked={whatsapp_optin}
     onPress={() => setWhatsappOptin(!whatsapp_optin)}
+    containerStyle={styles.whatsappCheckbox}
+    textStyle={styles.whatsappCheckboxText}
   />
 )}
         {role !== 'client' && (
@@ -665,13 +669,13 @@ const { error } = await supabase.auth.signUp(signupPayload);
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: theme.spacing.xl,
     backgroundColor: theme.colors.background,
   },
 
   scrollContainer: {
     flexGrow: 1,
-    padding: theme.spacing.xl,
+    paddingHorizontal: responsive(12, 16, 16, 20, 20),
+    paddingVertical: theme.spacing.xl,
     paddingBottom: 100,
   },
   
@@ -743,6 +747,7 @@ const styles = StyleSheet.create({
     fontSize: theme.responsiveTypography.fontSize.md,
     color: theme.colors.text,
     paddingHorizontal: responsive(6, 8, 8, 8, 8),
+    minWidth: 0,
   },
   
   selectedTextStyle: {
@@ -843,15 +848,28 @@ footerSeparator: {
 phoneRow: {
   flexDirection: 'row',
   alignItems: 'flex-start',
+  width: '100%',
 },
 codeDropdown: {
-  width: 110,
-  marginRight: 0,
+  width: responsive(96, 110, 110, 110, 110),
+  marginRight: theme.spacing.xs,
   marginBottom: theme.spacing.sm,
 },
-phoneInput: {
+phoneInputWrapper: {
   flex: 1,
+  minWidth: 0,
+},
+phoneInput: {
+  width: '100%',
   paddingHorizontal: 0,
+},
+whatsappCheckbox: {
+  marginLeft: 0,
+  marginRight: 0,
+  paddingHorizontal: theme.spacing.sm,
+},
+whatsappCheckboxText: {
+  flexShrink: 1,
 },
 
 toggleRow: {

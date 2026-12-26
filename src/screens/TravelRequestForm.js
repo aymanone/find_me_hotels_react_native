@@ -14,6 +14,7 @@ import { theme, commonStyles, responsive } from '../styles/theme';
 import ClientAuthModal from '../components/ClientAuthModal';
 import storage from '../utils/storage';
 import LanguageSelector from '../components/LanguageSelector';
+import DropdownSearchInput from '../components/DropdownSearchInput';
 // Web-only: Inject CSS for button hover
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const style = document.createElement('style');
@@ -49,6 +50,9 @@ const openSocialLink = (url) => {
 };
 // Minimum whole-trip cost a client can submit (in dollars).
 const MIN_TRIP_BUDGET = 50;
+const renderDropdownSearch = (placeholder, height = 40) => (onChangeText) => (
+  <DropdownSearchInput onChangeText={onChangeText} placeholder={placeholder} height={height} />
+);
 export default function TravelRequestForm({ navigation, route }) {
   const { t, language } = useTranslation();
 
@@ -716,7 +720,6 @@ useEffect(() => {
     valueField: 'value',
     placeholderStyle: styles.placeholderStyle,
     selectedTextStyle: styles.selectedTextStyle,
-    inputSearchStyle: styles.dropdownSearchInput,
     // Prevent the list from snapping back to the selected item while scrolling
     autoScroll: false,
   };
@@ -774,6 +777,7 @@ useEffect(() => {
                     style={[styles.dropdown, styles.flexItem]}
                     search
                     searchPlaceholder={tr('searchCountry')}
+                    renderInputSearch={renderDropdownSearch(tr('searchCountry'))}
                   />
                   <Dropdown
                     {...dropdownProps}
@@ -785,6 +789,7 @@ useEffect(() => {
                     style={[styles.dropdown, styles.flexItem]}
                     search
                     searchPlaceholder={tr('searchArea')}
+                    renderInputSearch={renderDropdownSearch(tr('searchArea'))}
                     disable={!formData.requestCountry}
                   />
                 </View>
@@ -879,6 +884,7 @@ useEffect(() => {
               style={styles.dropdown}
               search
               searchPlaceholder={tr('searchNationality')}
+              renderInputSearch={renderDropdownSearch(tr('searchNationality'))}
             />
 
             <Text style={styles.label}>{tr('countriesWhereYouCanPayAgents')}</Text>
@@ -891,6 +897,7 @@ useEffect(() => {
               style={[styles.dropdown, formData.preferredAgentsCountries.length >= 2 && styles.disabledDropdown]}
               search
               searchPlaceholder={tr('searchCountry')}
+              renderInputSearch={renderDropdownSearch(tr('searchCountry'))}
               disable={formData.preferredAgentsCountries.length >= 2}
             />
             <View style={styles.tags}>
@@ -1023,7 +1030,6 @@ const styles = StyleSheet.create({
   disabledDropdown: { backgroundColor: theme.colors.disabled, opacity: 0.7 },
   placeholderStyle: { fontSize: responsive(13, 14, 14, 15, 15), color: theme.colors.textSecondary },
   selectedTextStyle: { fontSize: responsive(13, 14, 14, 15, 15), color: theme.colors.text },
-  dropdownSearchInput: { height: 40, fontSize: responsive(14), ...webOnly({ outlineWidth: 0 }) },
   dateTouchable: { paddingVertical: theme.spacing.sm },
   webDateInput: {
     width: '100%', height: 40, boxSizing: 'border-box', borderStyle: 'solid', borderWidth: 1,
