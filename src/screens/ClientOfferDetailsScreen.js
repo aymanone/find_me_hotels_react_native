@@ -26,6 +26,10 @@ const TOAST_DURATION = 1800;
 
 const isArabicText = (language, title) =>
   language === 'ar' || /[\u0600-\u06FF]/.test(title || '');
+const updateLastViewed = async (offerId) => {
+  const { error } = await supabase.rpc('mark_last_viewed', { p_offer_id: offerId });
+  if (error) console.error(error.message);
+};
 
 /**
  * Redesigned client offer details screen (test copy).
@@ -116,6 +120,7 @@ const ClientOfferDetailsScreen = ({ route, navigation }) => {
 
         if (cancelled) return;
         setOffer(fetchedOffer);
+        updateLastViewed(offerId); 
 
         if (fetchedOffer?.status === 'not viewed') {
           supabase

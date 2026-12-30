@@ -23,7 +23,10 @@ import { useTranslation } from '../config/localization';
 import { ScreenContainer, LoadingState } from '../components/ui';
 
 const TRANSLATION_KEY = 'AgentTravelRequestDetailsScreen';
-
+const updateLastViewed = async (offerId) => {
+  const { error } = await supabase.rpc('mark_last_viewed', { p_offer_id: offerId });
+  if (error) console.error(error.message);
+};
 /**
  * Redesigned agent travel request details screen.
  *
@@ -152,6 +155,7 @@ const AgentTravelRequestDetailsScreen = ({ route, navigation }) => {
 
           setExistingOffer(offerData);
           setOfferHotels(offerData.hotels || []);
+          updateLastViewed(offerData.id); 
         } else {
           const { data: offerData, error: offerError } = await supabase
             .from('offers')
@@ -164,6 +168,7 @@ const AgentTravelRequestDetailsScreen = ({ route, navigation }) => {
             setIsEditMode(true);
             setExistingOffer(offerData);
             setOfferHotels(offerData.hotels || []);
+            updateLastViewed(offerData.id); 
           }
         }
 
