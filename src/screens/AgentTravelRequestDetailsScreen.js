@@ -21,6 +21,7 @@ import { theme, commonStyles, breakpoints } from '../styles/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '../config/localization';
 import { ScreenContainer, LoadingState } from '../components/ui';
+import OfferNotes from '../components/OfferNotes';
 
 const TRANSLATION_KEY = 'AgentTravelRequestDetailsScreen';
 const updateLastViewed = async (offerId) => {
@@ -58,6 +59,7 @@ const AgentTravelRequestDetailsScreen = ({ route, navigation }) => {
   const [isPermittedToWork, setIsPermittedToWork] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
   const [existingOffer, setExistingOffer] = useState(null);
+  const [draftOfferNotes, setDraftOfferNotes] = useState([]);
 
   // Form fields for new / edited hotel
   const [hotelName, setHotelName] = useState('');
@@ -128,6 +130,7 @@ const AgentTravelRequestDetailsScreen = ({ route, navigation }) => {
       try {
         setOfferHotels([]);
         setExistingOffer(null);
+        setDraftOfferNotes([]);
 
         const isValidAgent = await checkAgentStatus();
         if (!isValidAgent) return;
@@ -472,7 +475,7 @@ ${requestUrl}`;
           [{ text: t(TRANSLATION_KEY, 'ok'), onPress: () => navigation.goBack() }]
         );
       } else {
-        const { error } = await supabase.from('offers').insert({
+        const offerPayload = {
           min_cost: minCost,
           max_cost: maxCost,
           min_rating: minRating,
@@ -488,7 +491,17 @@ ${requestUrl}`;
           end_date: request.end_date
             ? new Date(request.end_date).toISOString()
             : null,
-        });
+        };
+
+        if (draftOfferNotes.length > 0) {
+          offerPayload.offer_notes = draftOfferNotes.map((note) => ({
+            from: 'agent',
+            body: note.body,
+            at: note.at || new Date().toISOString(),
+          }));
+        }
+
+        const { error } = await supabase.from('offers').insert(offerPayload);
 
         if (error) throw error;
 
@@ -533,6 +546,20 @@ ${requestUrl}`;
     (isEditMode || request?.offers_number < MAXIMUM_OFFERS) &&
     request &&
     inDateReq(request);
+
+  const showOfferNotes = !!existingOffer || !!userCanMakeOffer;
+  const offerNotesProps = {
+    role: 'agent',
+    offerId: existingOffer?.id ?? null,
+    notes: existingOffer ? existingOffer.offer_notes : draftOfferNotes,
+    lastViewedAt: existingOffer?.agent_last_viewed ?? null,
+    draftMode: !existingOffer,
+    onDraftNotesChange: setDraftOfferNotes,
+    onNotesUpdated: (updatedNotes) =>
+      setExistingOffer((prev) =>
+        prev ? { ...prev, offer_notes: updatedNotes } : prev
+      ),
+  };
 
   const destinationTitle = request
     ? [request.country_name, request.area_name].filter(Boolean).join(', ')
@@ -830,6 +857,15 @@ ${requestUrl}`;
                 {t(TRANSLATION_KEY, 'requestDatesPassed')}
               </Text>
             </View>
+          </View>
+        )}
+
+        {/* ------------------------------------------------------------------ */}
+        {/* OFFER NOTES                                                        */}
+        {/* ------------------------------------------------------------------ */}
+        {showOfferNotes && (
+          <View style={styles.section}>
+            <OfferNotes {...offerNotesProps} variant="card" />
           </View>
         )}
 
@@ -1425,20 +1461,37 @@ ${requestUrl}`;
       : styles.summaryFooterText
                 ]}
               >
-                <Text
+                <View
                   style={[
-                    styles.summaryFooterTitle,
-                    textAlignStyle,
-                    styles.wrappable,
+                    styles.summaryTitleRow,
+                    isRTL && styles.rowReverse,
                   ]}
                 >
-                  {offerHotels.length > 0
-                    ? `${offerHotels.length}/${MAXIMUM_HOTELS} • $${minCost} – $${maxCost} •  ${ratingText} ${t(
-                        TRANSLATION_KEY,
-                        'stars'
-                      )} ★`
-                    : t(TRANSLATION_KEY, 'noHotelsAdded')}
-                </Text>
+                  <Text
+                    style={[
+                      styles.summaryFooterTitle,
+                      textAlignStyle,
+                      styles.wrappable,
+                    ]}
+                  >
+                    {offerHotels.length > 0
+                      ? `${offerHotels.length}/${MAXIMUM_HOTELS} • $${minCost} – $${maxCost} •  ${ratingText} ${t(
+                          TRANSLATION_KEY,
+                          'stars'
+                        )} ★`
+                      : t(TRANSLATION_KEY, 'noHotelsAdded')}
+                  </Text>
+                  {showOfferNotes && (
+                    <>
+                      <Text style={styles.summaryMetaDot}>•</Text>
+                      <OfferNotes
+                        {...offerNotesProps}
+                        variant="compact"
+                        compactCountOnly
+                      />
+                    </>
+                  )}
+                </View>
                 {userCanMakeOffer && (
                   <Text
                     style={[styles.summaryFooterSubtitle, textAlignStyle]}
@@ -2074,6 +2127,16 @@ const styles = StyleSheet.create({
     fontSize: theme.responsiveTypography.fontSize.sm,
     fontWeight: theme.typography.fontWeight.bold,
     color: theme.colors.text,
+  },
+  summaryTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  summaryMetaDot: {
+    fontSize: theme.responsiveTypography.fontSize.sm,
+    color: theme.colors.textSecondary,
   },
   summaryFooterSubtitle: {
     fontSize: 11,

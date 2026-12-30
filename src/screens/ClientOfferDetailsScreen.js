@@ -3,6 +3,7 @@ import {
   View,
   StyleSheet,
   ScrollView,
+  KeyboardAvoidingView,
   TouchableOpacity,
   Linking,
   Platform,
@@ -17,6 +18,7 @@ import { showAlert } from '../components/ShowAlert';
 import { theme, breakpoints } from '../styles/theme';
 import { useTranslation } from '../config/localization';
 import { ScreenContainer, LoadingState, EmptyState } from '../components/ui';
+import OfferNotes from '../components/OfferNotes';
 
 const MAX_CONTENT_WIDTH = 520;
 const SUMMARY_MAX_WIDTH = 720;
@@ -89,7 +91,7 @@ const ClientOfferDetailsScreen = ({ route, navigation }) => {
         const { data: fetchedOffer, error } = await supabase
           .from('offers')
           .select(`
-            num_of_hotels, hotels, status, min_rating, max_rating, min_cost, max_cost,
+            num_of_hotels, hotels, offer_notes, client_last_viewed, status, min_rating, max_rating, min_cost, max_cost,
             request_id, updated_at, created_at, start_date, end_date,
             agents!offers_agent_id_fkey (
               first_name, second_name, id, phone_number, messaging_app,
@@ -434,10 +436,15 @@ const ClientOfferDetailsScreen = ({ route, navigation }) => {
   const toastBottom = footerReservedSpace + Math.max(insets.bottom, 12);
 
   return (
-    <View style={styles.root}>
+    <KeyboardAvoidingView
+      style={styles.root}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 40}
+    >
       <ScrollView
         style={styles.flex}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: contentBottomPadding }]}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={[2]}
       >
@@ -545,6 +552,20 @@ const ClientOfferDetailsScreen = ({ route, navigation }) => {
                 </View>
               </View>
             </View>
+
+            <OfferNotes
+              role="client"
+              variant="compact"
+              offerId={offerId}
+              notes={offer.offer_notes}
+              lastViewedAt={offer.client_last_viewed}
+              onNotesUpdated={(updatedNotes) =>
+                setOffer((prev) =>
+                  prev ? { ...prev, offer_notes: updatedNotes } : prev
+                )
+              }
+              style={styles.summaryNotesTrigger}
+            />
           </View>
         </View>
 
@@ -979,7 +1000,7 @@ const ClientOfferDetailsScreen = ({ route, navigation }) => {
           </View>
         </View>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -1138,6 +1159,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+  },
+  summaryNotesTrigger: {
+    marginTop: theme.spacing.md,
   },
 
   // Segmented tabs
