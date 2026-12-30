@@ -383,7 +383,7 @@ export default function ClientTravelRequestDetailsScreen({ route, navigation }) 
                 t('ClientTravelRequestDetailsScreen', 'success'),
                 t('ClientTravelRequestDetailsScreen', 'travelRequestDeletedSuccessfully')
               );
-              navigation.goBack();
+              navigation.popTo('ClientTabs', { screen: 'Requests' });
             } catch (error) {
               console.error('Error deleting travel request:', error.message);
               showAlert(

@@ -495,7 +495,7 @@ ${requestUrl}`;
         showAlert(
           t(TRANSLATION_KEY, 'success'),
           t(TRANSLATION_KEY, 'offerSubmittedSuccessfully'),
-          [{ text: t(TRANSLATION_KEY, 'ok'), onPress: () => navigation.navigate('Home') }]
+          [{ text: t(TRANSLATION_KEY, 'ok'), onPress: () => navigation.goBack() }]
         );
       }
     } catch (error) {
